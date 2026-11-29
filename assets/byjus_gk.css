@@ -464,6 +464,7 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
+    box-sizing: border-box;
     opacity: 0;
     transition: opacity 0.2s ease;
 }
@@ -477,6 +478,7 @@
     width: 100%;
     max-width: 780px;
     max-height: 92vh;
+    max-height: 92dvh;
     background: #0f172a;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 20px;
@@ -484,6 +486,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    box-sizing: border-box;
 }
 
 /* Modal Header */
@@ -495,6 +498,7 @@
     background: #1e293b;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     gap: 12px;
+    flex-shrink: 0;
 }
 
 .btn-modal-exit {
@@ -510,6 +514,8 @@
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .btn-modal-exit:hover {
@@ -522,6 +528,7 @@
     text-align: center;
     flex: 1;
     min-width: 0;
+    overflow: hidden;
 }
 
 .byjus-quiz-title {
@@ -537,12 +544,14 @@
     font-size: 11.5px;
     color: #818cf8;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .byjus-header-right {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-shrink: 0;
 }
 
 .byjus-timer-pill {
@@ -554,6 +563,8 @@
     padding: 4px 10px;
     border-radius: 12px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .byjus-score-pill {
@@ -564,6 +575,8 @@
     color: #10b981;
     padding: 4px 10px;
     border-radius: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .btn-byjus-lang {
@@ -577,6 +590,69 @@
     cursor: pointer;
     transition: all 0.15s;
     white-space: nowrap;
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .byjus-modal-overlay {
+        padding: 8px;
+    }
+    .byjus-modal-window {
+        max-height: 94vh;
+        max-height: 94dvh;
+        border-radius: 14px;
+    }
+    .byjus-modal-header {
+        padding: 10px 14px;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+    }
+    .btn-modal-exit {
+        order: 1;
+        padding: 5px 10px;
+        font-size: 11.5px;
+    }
+    .byjus-header-right {
+        order: 2;
+        margin-left: auto;
+        gap: 6px;
+    }
+    .byjus-timer-pill,
+    .byjus-score-pill {
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+    .btn-byjus-lang {
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+    .byjus-header-center {
+        order: 3;
+        flex: 1 0 100%;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: left;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .byjus-quiz-title {
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.3;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .byjus-quiz-progress-text {
+        flex-shrink: 0;
+        font-size: 11.5px;
+    }
 }
 
 .btn-byjus-lang:hover {

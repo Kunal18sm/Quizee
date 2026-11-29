@@ -2567,6 +2567,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             gap: 8px;
             margin-bottom: 12px;
         }
@@ -2582,7 +2583,9 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 220px;
+            max-width: min(220px, 100%);
+            min-width: 0;
+            flex: 0 1 auto;
         }
 
         .daily-card-meta {
@@ -2590,6 +2593,7 @@
             align-items: center;
             gap: 8px;
             flex-shrink: 0;
+            margin-left: auto;
         }
 
         .btn-daily-lang {
@@ -2625,6 +2629,7 @@
             border: 1px solid var(--card-border);
             padding: 4px 8px;
             border-radius: 6px;
+            white-space: nowrap;
         }
 
         .daily-compact-score {
@@ -2637,6 +2642,7 @@
             border: 1px solid rgba(76, 195, 138, 0.25);
             padding: 4px 8px;
             border-radius: 6px;
+            white-space: nowrap;
         }
 
         /* Thin Progress Bar */
@@ -2900,7 +2906,7 @@
     }
 }
 </style>
-    <link rel="stylesheet" href="assets/web_tests.css?v=4.6">
+    <link rel="stylesheet" href="assets/web_tests.css?v=4.7">
     <link rel="stylesheet" href="assets/quizee-theme.css?v=9">
 </head>
 <body>
