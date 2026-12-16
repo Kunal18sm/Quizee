@@ -49,6 +49,51 @@
         }
     }
 
+    function isCalendarJunk(headers) {
+        return Array.isArray(headers) && headers.join(',') === 'M,T,W,T,F,S,S';
+    }
+
+    function looksLikeHeaderRow(row) {
+        if (!Array.isArray(row) || row.length < 2) return false;
+        const joined = row.map((c) => String(c || '').trim()).filter(Boolean);
+        if (joined.length < 2) return false;
+        if (row.length >= 3) {
+            return joined.every((c) => c.length <= 45 && !/\d{4}\s*to\s*\d{4}/i.test(c));
+        }
+        return /^(s\.?\s*no\.?|sr\.?\s*no\.?|year|name|state|country|date|no\.?|topic|category|winner|party|term|capital|currency|instrument|river|award|title)$/i.test(joined[0]);
+    }
+
+    function normalizeTableStructure(rawHeaders, rawRows) {
+        let headers = (rawHeaders || []).map(cleanCell);
+        let rows = (rawRows || []).map((r) => r.map(cleanCell));
+        let subTitle = '';
+
+        if (headers.length === 1 && rows.length >= 2 && rows[0].length > 1) {
+            if (looksLikeHeaderRow(rows[0])) {
+                subTitle = headers[0];
+                headers = rows[0].map((h, i) => h || `Field ${i + 1}`);
+                rows = rows.slice(1);
+            } else {
+                subTitle = headers[0];
+                const maxCols = Math.max(...rows.map((r) => r.length));
+                headers = Array.from({ length: maxCols }, (_, i) => (i === 0 ? 'Item' : 'Details'));
+            }
+        }
+
+        const maxCols = Math.max(headers.length, ...rows.map((r) => r.length), 1);
+        const normH = [];
+        for (let c = 0; c < maxCols; c++) normH.push(headers[c] || '');
+        const normR = rows
+            .map((r) => {
+                const out = [];
+                for (let c = 0; c < maxCols; c++) out.push(r[c] !== undefined ? r[c] : '');
+                return out;
+            })
+            .filter((r) => r.some((cell) => cell !== ''));
+
+        return { headers: normH, rows: normR, subTitle };
+    }
+
     function loadTables() {
         const curated = Array.isArray(window.QUIZEE_STUDY_TABLES) ? window.QUIZEE_STUDY_TABLES : [];
         allTables = curated.slice();
@@ -57,27 +102,19 @@
             window.BYJUS_GK_DATA.topics.forEach((topic) => {
                 const stList = topic.studyTables || [];
                 stList.forEach((tbl, idx) => {
-                    const rows = (tbl.rows || []).map((r) => r.map(cleanCell));
-                    const headers = (tbl.headers || []).map(cleanCell);
-                    if (rows.length === 0) return;
+                    if (isCalendarJunk(tbl.headers)) return;
+                    const norm = normalizeTableStructure(tbl.headers, tbl.rows);
+                    if (norm.rows.length === 0) return;
 
-                    const cols = Math.max(headers.length, rows[0] ? rows[0].length : 0);
-                    const normH = [];
-                    for (let c = 0; c < cols; c++) normH.push(headers[c] || `Col ${c + 1}`);
-                    const normR = rows.map((r) => {
-                        const out = [];
-                        for (let c = 0; c < cols; c++) out.push(r[c] !== undefined ? r[c] : '');
-                        return out;
-                    });
-
+                    const baseTitle = stList.length > 1 ? `${topic.title} (Part ${idx + 1})` : topic.title;
                     allTables.push({
                         id: `byjus_${topic.id}_${idx + 1}`,
                         subject: 'byjus_archive',
                         subjectLabel: topic.category || "BYJU'S GK",
-                        title: stList.length > 1 ? `${topic.title} (Part ${idx + 1})` : topic.title,
+                        title: norm.subTitle && norm.subTitle !== topic.title ? `${topic.title} — ${norm.subTitle}` : baseTitle,
                         description: topic.description || '',
-                        headers: normH,
-                        rows: normR
+                        headers: norm.headers,
+                        rows: norm.rows
                     });
                 });
             });
@@ -88,8 +125,64 @@
         return allTables.filter((t) => t.subject === subKey);
     }
 
+    function isSerialHeader(hdr) {
+        return /^(s\.?\s*no\.?|sr\.?\s*no\.?|sl\.?\s*no\.?|#)$/i.test(String(hdr || '').trim());
+    }
+
     function renderTableHtml(table, rows, query) {
         const recallCls = recallMode ? 'recall-on' : '';
+        const headers = Array.isArray(table.headers) ? table.headers : [];
+        const hasSerialCol = headers.length >= 2 && isSerialHeader(headers[0]);
+        const titleColIdx = hasSerialCol ? 1 : 0;
+
+        const cardsHtml = rows.map((r, rIdx) => {
+            const serialText = hasSerialCol ? String(r[0] || '').replace(/\.$/, '').trim() : '';
+            const titleLabel = headers[titleColIdx] || '';
+            const titleVal = String(r[titleColIdx] || '').trim() || '—';
+
+            const fields = [];
+            r.forEach((cell, cIdx) => {
+                if (cIdx === titleColIdx || (hasSerialCol && cIdx === 0)) return;
+                const valStr = String(cell || '').trim();
+                if (!valStr) return;
+                const lbl = headers[cIdx] || '';
+                fields.push({ lbl, valStr });
+            });
+
+            if (fields.length === 0 && !hasSerialCol) {
+                return `
+                    <article class="data-item-card data-item-simple">
+                        <div class="data-card-simple-row">
+                            <span class="data-simple-num">${rIdx + 1}</span>
+                            <div class="data-simple-text">${highlight(titleVal, query)}</div>
+                        </div>
+                    </article>
+                `;
+            }
+
+            return `
+                <article class="data-item-card">
+                    <div class="data-card-head">
+                        <div class="data-card-head-main">
+                            ${titleLabel ? `<div class="data-card-kicker">${escapeHtml(titleLabel)}</div>` : ''}
+                            <div class="data-card-title">${highlight(titleVal, query)}</div>
+                        </div>
+                        ${serialText ? `<span class="data-serial-badge">#${escapeHtml(serialText)}</span>` : ''}
+                    </div>
+                    ${fields.length > 0 ? `
+                        <div class="data-card-fields">
+                            ${fields.map((f) => `
+                                <div class="data-field-row" data-recall-cell="1">
+                                    ${f.lbl ? `<div class="data-field-label">${escapeHtml(f.lbl)}</div>` : ''}
+                                    <div class="data-field-val">${highlight(f.valStr, query)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </article>
+            `;
+        }).join('');
+
         return `
             <div class="reader-card ${recallCls}">
                 <div class="reader-header">
@@ -98,32 +191,20 @@
                         <h2 class="reader-title">${highlight(table.title, query)}</h2>
                         ${table.description ? `<p class="reader-desc">${highlight(table.description, query)}</p>` : ''}
                     </div>
+                    <span class="reader-count-pill">${rows.length} ${rows.length === 1 ? 'item' : 'items'}</span>
                 </div>
-                ${recallMode ? '<div class="recall-banner">Recall mode on — tap or hover blurred cells to reveal answers</div>' : ''}
-                <div class="table-scroll-x">
-                    <table class="clean-table">
-                        <thead>
-                            <tr>
-                                ${table.headers.map((h) => `<th>${highlight(h, query)}</th>`).join('')}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rows.map((r) => `
-                                <tr>
-                                    ${r.map((cell) => `<td>${highlight(cell, query)}</td>`).join('')}
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
+                ${recallMode ? '<div class="recall-banner">Recall mode on — tap or hover blurred fields to reveal answers</div>' : ''}
+                <div class="data-cards-grid ${rows.length === 1 ? 'single-col' : ''}">
+                    ${cardsHtml}
                 </div>
             </div>
         `;
     }
 
     function wireRecallCells(container) {
-        container.querySelectorAll('table.clean-table tbody td:not(:first-child)').forEach((td) => {
-            td.addEventListener('click', () => {
-                if (recallMode) td.classList.toggle('revealed');
+        container.querySelectorAll('[data-recall-cell="1"]').forEach((el) => {
+            el.addEventListener('click', () => {
+                if (recallMode) el.classList.toggle('revealed');
             });
         });
     }
@@ -153,8 +234,9 @@
             bc.innerHTML = SUBJECTS.map((s) => {
                 const cnt = getTablesForSubject(s.key).length;
                 const active = s.key === selectedSubject ? 'active' : '';
+                const colorKey = s.key === 'science' ? 'biology' : (s.key === 'byjus_archive' ? 'all' : s.key);
                 return `
-                    <button type="button" class="subject-tab-btn ${active}" data-sub="${s.key}">
+                    <button type="button" class="subject-tab-btn ${active}" data-sub="${s.key}" data-subject="${colorKey}">
                         ${s.icon}
                         <span>${escapeHtml(s.name)}</span>
                         <span class="tab-count-badge">${cnt}</span>
@@ -227,19 +309,25 @@
                 return;
             }
 
+            const colorKey = subMeta.key === 'science' ? 'biology' : (subMeta.key === 'byjus_archive' ? 'all' : subMeta.key);
             stage.innerHTML = `
                 <div class="drill-grid">
-                    ${topics.map((t) => `
-                        <button type="button" class="drill-card" data-id="${t.id}">
+                    ${topics.map((t, idx) => {
+                        const topicVis = (typeof window.getQuizeeTopicVisual === 'function')
+                            ? window.getQuizeeTopicVisual(t.title, subMeta.key, idx)
+                            : { icon: subMeta.icon, style: '' };
+                        return `
+                        <button type="button" class="drill-card" data-id="${t.id}" data-subject="${colorKey}">
                             <div class="drill-card-top">
                                 <div style="display:flex; align-items:center; gap:8px;">
-                                    <span class="card-icon-badge">${subMeta.icon}</span>
+                                    <span class="card-icon-badge" style="${topicVis.style}">${topicVis.icon}</span>
                                 </div>
                                 <span class="drill-card-arrow">→</span>
                             </div>
                             <div class="drill-card-title">${escapeHtml(t.title)}</div>
                         </button>
-                    `).join('')}
+                    `;
+                    }).join('')}
                 </div>
             `;
             stage.querySelectorAll('.drill-card[data-id]').forEach((btn) => {

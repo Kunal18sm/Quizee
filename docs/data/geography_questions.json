@@ -876,7 +876,7 @@
     "id": 5597
   },
   {
-    "question": "What is the name of the force with which earth pulls everything towards itself? 277 GEOGRAPHY",
+    "question": "What is the name of the force with which earth pulls everything towards itself?",
     "options": [
       "Thrust",
       "Air pressure",
@@ -1044,7 +1044,7 @@
     "id": 5611
   },
   {
-    "question": "Which of the following is the longest river in Pakistan that originates from Lake Mansarovar? 279 GEOGRAPHY",
+    "question": "Which of the following is the longest river in Pakistan that originates from Lake Mansarovar?",
     "options": [
       "Indus",
       "Kabul",
@@ -1668,7 +1668,7 @@
     "id": 5663
   },
   {
-    "question": "The Maharana Pratap Sagar reservoir on the river Beas in 286 GEOGRAPHY Himachal Pradesh is also known as_____",
+    "question": "The Maharana Pratap Sagar reservoir on the river Beas in Himachal Pradesh is also known as_____",
     "options": [
       "Pong Dam",
       "Ukai Dam",
@@ -1752,7 +1752,7 @@
     "id": 5670
   },
   {
-    "question": "Which of the following rivers originates from Madhya Pradesh ? 287 GEOGRAPHY",
+    "question": "Which of the following rivers originates from Madhya Pradesh ?",
     "options": [
       "Mahanadi",
       "Tapti",
@@ -1836,7 +1836,7 @@
     "id": 5677
   },
   {
-    "question": "In the context of physical characteristics of India, What is Kayal ? 288 GEOGRAPHY",
+    "question": "In the context of physical characteristics of India, What is Kayal ?",
     "options": [
       "Alluvial floodplains in the north-east",
       "Lake formed by the tectonic activities",
@@ -2940,7 +2940,7 @@
     "id": 5769
   },
   {
-    "question": "Khadar and Bhangar are types of _____- soil. 301 GEOGRAPHY",
+    "question": "Khadar and Bhangar are types of _____- soil.",
     "options": [
       "Red",
       "Alluvial",
@@ -3108,7 +3108,7 @@
     "id": 5783
   },
   {
-    "question": "Taiga forest is found in which of the following countries ? 303 GEOGRAPHY",
+    "question": "Taiga forest is found in which of the following countries ?",
     "options": [
       "Brazil",
       "Australia",
@@ -3360,7 +3360,7 @@
     "id": 5804
   },
   {
-    "question": "The bare ground between plants is covered with a layer of organic 306 GEOGRAPHY matter like straw. It helps to retain soil moisture’. Identify the process",
+    "question": "The bare ground between plants is covered with a layer of organic matter like straw. It helps to retain soil moisture’. Identify the process",
     "options": [
       "Contour Building",
       "Soil Mixing",
@@ -3792,7 +3792,7 @@
     "id": 5840
   },
   {
-    "question": "In which district of Karnataka is the Brahmagiri Wildlife Sanctuary located? 312 GEOGRAPHY",
+    "question": "In which district of Karnataka is the Brahmagiri Wildlife Sanctuary located?",
     "options": [
       "Hassan",
       "Mandya",
@@ -4188,7 +4188,7 @@
     "id": 5873
   },
   {
-    "question": "The Sahyadri Mountains run from________to Kanyakumari, the southernmost part of India. 317 GEOGRAPHY",
+    "question": "The Sahyadri Mountains run from________to Kanyakumari, the southernmost part of India.",
     "options": [
       "Uttar Pradesh",
       "Madhya Pradesh",
@@ -4452,7 +4452,7 @@
     "id": 5895
   },
   {
-    "question": "Dadra and Nagar Haveli is a union territory located between the states of Maharashtra and _____. 320 GEOGRAPHY",
+    "question": "Dadra and Nagar Haveli is a union territory located between the states of Maharashtra and _____.",
     "options": [
       "Uttarakhand",
       "Andhra Pradesh",
@@ -5136,7 +5136,7 @@
     "id": 5952
   },
   {
-    "question": "World ________ day 2019 was observed on 23rd March with the theme, ‘The Sun , The Earth and The Weather’. 328 GEOGRAPHY 23",
+    "question": "World ________ day 2019 was observed on 23rd March with the theme, ‘The Sun , The Earth and The Weather’. 23",
     "options": [
       "Geographical",
       "Geological",
@@ -5880,7 +5880,7 @@
     "id": 6014
   },
   {
-    "question": "Which Indian mountain looks like a giant pyramid and has a flat summit area and two peaks? 338 GEOGRAPHY",
+    "question": "Which Indian mountain looks like a giant pyramid and has a flat summit area and two peaks?",
     "options": [
       "Mamostong Kangri",
       "Saltoro Kangri",
@@ -7472,7 +7472,7 @@
       "Neptune and Earth"
     ],
     "correctIndex": 1,
-    "category": "Geography: Solar System & Geomorphology",
+    "category": "Geography: World Geography, Oceans & Straits",
     "id": 6147
   }
 ]

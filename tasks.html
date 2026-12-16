@@ -22,26 +22,26 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <!-- Design System CSS -->
-    <link rel="stylesheet" href="assets/quizee-theme.css?v=9">
+    <link rel="stylesheet" href="assets/quizee-theme.css?v=13">
 
     <style>
         :root {
-            --bg-deep: #0f0f10;
-            --bg-dark: #141415;
-            --card-bg: #19191b;
-            --bg-raised: #232325;
-            --card-border: rgba(237, 237, 237, 0.08);
-            --card-border-strong: rgba(237, 237, 237, 0.14);
-            --text-main: #ededed;
-            --text-secondary: #a1a1a6;
-            --text-muted: #85858b;
-            --accent: #f59e0b;
-            --accent-hover: #fbbf24;
-            --accent-tint: rgba(245, 158, 11, 0.12);
-            --accent-border: rgba(245, 158, 11, 0.28);
-            --correct-green: #4cc38a;
-            --green-tint: rgba(76, 195, 138, 0.12);
-            --wrong-red: #e5484d;
+            --bg-deep: #050606;
+            --bg-dark: #080908;
+            --card-bg: #0f120f;
+            --bg-raised: #161a16;
+            --card-border: rgba(255, 255, 255, 0.08);
+            --card-border-strong: rgba(190, 242, 100, 0.18);
+            --text-main: #f5f7f5;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --accent: #bef264;
+            --accent-hover: #d9f99d;
+            --accent-tint: rgba(190, 242, 100, 0.12);
+            --accent-border: rgba(190, 242, 100, 0.30);
+            --correct-green: #4ade80;
+            --green-tint: rgba(74, 222, 128, 0.12);
+            --wrong-red: #f87171;
         }
 
         body {
@@ -61,7 +61,7 @@
 
         /* Top Progress Hub */
         .task-hero-card {
-            background: linear-gradient(180deg, #1d1d20 0%, #171719 100%);
+            background: linear-gradient(180deg, #131813 0%, #0d100d 100%);
             border: 1px solid var(--card-border-strong);
             border-radius: 16px;
             padding: 24px;
@@ -179,7 +179,7 @@
 
         .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #f59e0b 0%, #10b981 100%);
+            background: linear-gradient(90deg, #bef264 0%, #4ade80 100%);
             border-radius: 999px;
             width: 0%;
             transition: width 0.35s ease;
@@ -213,13 +213,13 @@
 
         .task-action-btn:hover {
             border-color: var(--accent-border);
-            background: #2b2b2e;
+            background: #1a201a;
         }
 
         .task-action-btn.btn-primary {
             background: var(--accent);
             border-color: var(--accent);
-            color: #000;
+            color: #050606;
             font-weight: 600;
         }
 
@@ -242,7 +242,7 @@
             position: sticky;
             top: 60px;
             z-index: 40;
-            background: rgba(20, 20, 21, 0.95);
+            background: rgba(8, 9, 8, 0.95);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border-bottom: 1px solid var(--card-border);
@@ -258,8 +258,8 @@
         }
 
         .search-box-wrap {
-            flex: 1;
-            min-width: 240px;
+            flex: 1 1 240px;
+            min-width: 0;
             position: relative;
         }
 
@@ -274,6 +274,7 @@
 
         .task-search-input {
             width: 100%;
+            box-sizing: border-box;
             height: 42px;
             background: var(--card-bg);
             border: 1px solid var(--card-border);
@@ -297,15 +298,10 @@
         /* Filter Pills */
         .filter-tabs-row {
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
-            overflow-x: auto;
             padding-bottom: 4px;
             margin-top: 10px;
-            scrollbar-width: none;
-        }
-
-        .filter-tabs-row::-webkit-scrollbar {
-            display: none;
         }
 
         .sub-tab-btn {
@@ -346,7 +342,7 @@
         }
 
         .sub-tab-btn.active .badge-num {
-            background: rgba(245, 158, 11, 0.25);
+            background: rgba(190, 242, 100, 0.18);
             color: var(--accent);
         }
 

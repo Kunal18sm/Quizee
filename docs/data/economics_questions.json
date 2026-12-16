@@ -1,11 +1,11 @@
 [
   {
-    "question": "Which among the following indirect taxes is charged by the Central Government? िन म से कौन सा अ कर क सरकार के ारा वसूला जाता है ?",
+    "question": "Which among the following indirect taxes is charged by the Central Government?",
     "options": [
-      "Service Tax/ सेवा कर",
-      "Luxury tax/ िवलािसता कर",
-      "Purchase tax/ य कर",
-      "Taxes on Lottery/ लाटरी पर कर"
+      "Service Tax",
+      "Luxury tax",
+      "Purchase tax",
+      "Taxes on Lottery"
     ],
     "correctIndex": 0,
     "category": "Economics",
@@ -24,19 +24,19 @@
     "id": 7094
   },
   {
-    "question": "Which of the following is not considered as a valid currency ? िनिलखत म से िकसे वैध मुा नहीं माना जाता है ?",
+    "question": "Which of the following is not considered as a valid currency ?",
     "options": [
-      "Gold/ सोना",
-      "Demand Draft/ मांग जमा",
-      "Currency/ मुा",
-      "Coin/ िसा 363 ECONOMICS"
+      "Gold",
+      "Demand Draft",
+      "Currency",
+      "Coin"
     ],
     "correctIndex": 0,
     "category": "Economics",
     "id": 7095
   },
   {
-    "question": "Under Banking Regulation Act, 1934, The Reserve Bank was established in 1935 with the capital of Rs. ______ बिकं ग िविनयमन अिधिनयम, 1934 के तहत 1935 म रज़व बक की थापना ______ पये की पूँजी के साथ की गई थी |",
+    "question": "Under Banking Regulation Act, 1934, The Reserve Bank was established in 1935 with the capital of Rs.",
     "options": [
       "5 crore",
       "4 crore",
@@ -48,7 +48,7 @@
     "id": 7096
   },
   {
-    "question": "For how many mandated crops, Minimum Support Price (MSP) is announced by the government? सरकार ारा िकतनी अिधिद फसलों के िलए ूनतम समथन मू की घोषणा की जाती है ?",
+    "question": "For how many mandated crops, Minimum Support Price (MSP) is announced by the government?",
     "options": [
       "22",
       "42",
@@ -528,7 +528,7 @@
     "id": 7136
   },
   {
-    "question": "What is the name given to the graph that shows all the combinations of two commodities that a consumer can afford at given market prices and within the particular income level in economic terms? 347 ECONOMICS",
+    "question": "What is the name given to the graph that shows all the combinations of two commodities that a consumer can afford at given market prices and within the particular income level in economic terms?",
     "options": [
       "Demand Curve",
       "Isocost Line",
@@ -996,7 +996,7 @@
     "id": 7175
   },
   {
-    "question": "_ ______ is a type of direct Tax which is levied at the time of sale/purchase of securities through the Indian Stock Exchanges. 353 ECONOMICS _____",
+    "question": "_ ______ is a type of direct Tax which is levied at the time of sale/purchase of securities through the Indian Stock Exchanges. _____",
     "options": [
       "Stamp Duty",
       "Shares and Securities Tax",
@@ -1368,7 +1368,7 @@
     "id": 7206
   },
   {
-    "question": "In which year was the State Financial Corporation Act passed ? The Act provides for the establishment of state financial corporations. 358 ECONOMICS",
+    "question": "In which year was the State Financial Corporation Act passed ? The Act provides for the establishment of state financial corporations.",
     "options": [
       "1972",
       "1983",
@@ -2232,7 +2232,7 @@
     "id": 7278
   },
   {
-    "question": "The base financial year for the calculation of the All India Index of industrial production (IIP) is: 370 ECONOMICS",
+    "question": "The base financial year for the calculation of the All India Index of industrial production (IIP) is:",
     "options": [
       "2010-2011",
       "2004-2005",
@@ -2544,7 +2544,7 @@
     "id": 7304
   },
   {
-    "question": "_____ is a situation of very low rate of interest in the economy where every economic agent expects the interest rate to rise in future and consequently bond prices to fall, causing 374 ECONOMICS capital loss. _____",
+    "question": "_____ is a situation of very low rate of interest in the economy where every economic agent expects the interest rate to rise in future and consequently bond prices to fall, causing capital loss. _____",
     "options": [
       "Paradox of thrift",
       "Parametric shift",
@@ -3048,7 +3048,7 @@
     "id": 7346
   },
   {
-    "question": "The term 'white revolution' is related with: 380 ECONOMICS '",
+    "question": "The term 'white revolution' is related with: '",
     "options": [
       "crops",
       "fish",

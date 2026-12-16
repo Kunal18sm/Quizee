@@ -116,9 +116,9 @@
 
                     let statusBadge = '';
                     if (isCompleted) {
-                        if (accuracy >= 80) statusBadge = `🏆 ${accuracy}%`;
-                        else if (accuracy >= 50) statusBadge = `🎯 ${accuracy}%`;
-                        else statusBadge = `⚠️ ${accuracy}%`;
+                        if (accuracy >= 80) statusBadge = `Mastered · ${accuracy}%`;
+                        else if (accuracy >= 50) statusBadge = `Passed · ${accuracy}%`;
+                        else statusBadge = `Retry · ${accuracy}%`;
                     }
 
                     sets.push({
@@ -185,15 +185,16 @@
         // English first, then others, and All at the end
         const tabs = [
             ...QUIZEE_CURRICULUM.map(s => ({
+                key: s.subjectKey,
                 name: s.name,
                 icon: s.icon,
                 count: `${s.totalSets} Sets`
             })),
-            { name: 'All', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>', count: `${totalSetsAll} Sets` }
+            { key: 'all', name: 'All', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>', count: `${totalSetsAll} Sets` }
         ];
 
         container.innerHTML = tabs.map(tab => `
-            <button class="subject-tab-btn ${portalState.activeSubject === tab.name ? 'active' : ''}" data-subject="${tab.name}">
+            <button class="subject-tab-btn ${portalState.activeSubject === tab.name ? 'active' : ''}" data-subject="${tab.key}" data-name="${tab.name}">
                 ${tab.icon}
                 <span>${tab.name}</span>
                 <span class="tab-count-badge">${tab.count}</span>
@@ -202,7 +203,7 @@
 
         container.querySelectorAll('.subject-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                portalState.activeSubject = btn.getAttribute('data-subject');
+                portalState.activeSubject = btn.getAttribute('data-name');
                 renderSubjectTabs();
                 renderTopicsGrid();
             });
@@ -256,18 +257,24 @@
 
         if (filtered.length === 0) {
             grid.innerHTML = `
-                <div style="grid-column: 1 / -1; text-align:center; padding: 40px 20px; background:#141c2b; border:1px dashed rgba(255,255,255,0.1); border-radius:16px;">
-                    <div style="font-size:32px; margin-bottom:8px;">🔍</div>
-                    <div style="font-size:15px; font-weight:700; color:#f8fafc;">No matching topics found</div>
-                    <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Try typing a different search keyword.</div>
+                <div style="grid-column: 1 / -1; text-align:center; padding: 40px 20px; background:var(--card-bg); border:1px dashed var(--card-border-strong); border-radius:14px;">
+                    <div style="font-size:15px; font-weight:600; color:var(--text-main);">No matching topics found</div>
+                    <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">Try typing a different search keyword.</div>
                 </div>
             `;
             return;
         }
 
-        grid.innerHTML = filtered.map(t => {
+        const iconMap = {};
+        SUBJECT_CONFIG.forEach(s => { iconMap[s.key] = s.icon; });
+
+        grid.innerHTML = filtered.map((t, idx) => {
             const isChecked = portalState.selectedTopics.has(t.topicId);
             const isExp = portalState.expandedTopics.has(t.topicId);
+            const topicVis = (typeof window.getQuizeeTopicVisual === 'function')
+                ? window.getQuizeeTopicVisual(t.displayName, t.subjectKey, idx)
+                : { icon: iconMap[t.subjectKey] || '', style: '' };
+            const subIcon = topicVis.icon;
 
             let completionPillClass = 'completion-unattempted';
             let completionPillText = `${t.completedSets}/${t.sets.length} Done`;
@@ -293,7 +300,7 @@
                         <div class="set-card-actions">
                             ${!isUnder50 ? `
                                 <button class="btn-set-50" data-action="set50" data-setkey="${s.setKey}">
-                                    ⚡ 50 Qs
+                                    50 Qs Drill
                                 </button>
                             ` : ''}
                             <button class="btn-set-full" data-action="setFull" data-setkey="${s.setKey}">
@@ -305,12 +312,13 @@
             }).join('');
 
             return `
-                <div class="web-topic-card ${isChecked ? 'selected' : ''}" id="topic_card_${t.topicId}">
+                <div class="web-topic-card ${isChecked ? 'selected' : ''}" id="topic_card_${t.topicId}" data-subject="${t.subjectKey}">
                     <div class="topic-card-top">
                         <input type="checkbox" class="topic-select-checkbox" data-topicid="${t.topicId}" ${isChecked ? 'checked' : ''} title="Select for mixed test">
+                        <span class="card-icon-badge topic-sub-icon" style="${topicVis.style}" aria-hidden="true">${subIcon}</span>
                         <div class="topic-main-info">
                             <div class="topic-card-title">${t.displayName}</div>
-                            <div class="topic-card-meta">${t.totalQuestions} Questions • ${t.sets.length} Sets</div>
+                            <div class="topic-card-meta">${t.totalQuestions} Questions · ${t.sets.length} Sets</div>
                         </div>
                         <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
                     </div>
@@ -431,7 +439,7 @@
             document.getElementById('dockSelectedCountText').textContent =
                 `Selected: ${portalState.selectedTopics.size} Topics (${totalPool.toLocaleString()} Qs)`;
             document.getElementById('btnStartMultiMixed').textContent =
-                `Start Mixed Test (${portalState.selectedMultiCount} Qs) 🚀`;
+                `Start Mixed Test (${portalState.selectedMultiCount} Qs)`;
             dock.style.display = 'block';
         } else {
             dock.style.display = 'none';
@@ -706,7 +714,7 @@
         const nextBtn = document.getElementById('btnTestNext');
         if (nextBtn) {
             nextBtn.disabled = true;
-            nextBtn.textContent = (index === activeTest.questions.length - 1) ? 'View Results 🏆' : 'Next ➔';
+            nextBtn.textContent = (index === activeTest.questions.length - 1) ? 'View Results' : 'Next ➔';
         }
 
         const scrollBody = document.getElementById('webTestActiveBody');
@@ -970,7 +978,7 @@
         const skipped = activeTest.reviewItems.filter(r => r.selectedIndex === -1).length;
         const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
 
-        document.getElementById('resultsMainTitle').textContent = `Test Completed! 🎉`;
+        document.getElementById('resultsMainTitle').textContent = `Test Completed`;
         document.getElementById('resultsSubtitle').textContent = activeTest.title;
         document.getElementById('resultsScoreDigits').textContent = `${correct} / ${total}`;
         document.getElementById('resultsAccuracyPill').textContent = `${percentage}% Accuracy`;
@@ -979,9 +987,9 @@
         document.getElementById('resultsMetricSkipped').textContent = skipped;
 
         let badgeCallout = '';
-        if (percentage >= 80) badgeCallout = `🏆 Mastered (${percentage}%)`;
-        else if (percentage >= 50) badgeCallout = `🎯 Good Job (${percentage}%)`;
-        else badgeCallout = `⚠️ Needs Practice (${percentage}%)`;
+        if (percentage >= 80) badgeCallout = `Mastered (${percentage}%)`;
+        else if (percentage >= 50) badgeCallout = `Good Job (${percentage}%)`;
+        else badgeCallout = `Needs Practice (${percentage}%)`;
         document.getElementById('resultsBadgeCallout').textContent = badgeCallout;
 
         if (activeTest.setKey) {
@@ -1152,7 +1160,7 @@
             c.classList.toggle('active', parseInt(c.textContent) === count);
         });
         const btn = document.getElementById('btnStartMultiMixed');
-        if (btn) btn.textContent = `Start Mixed Test (${count} Qs) 🚀`;
+        if (btn) btn.textContent = `Start Mixed Test (${count} Qs)`;
     };
 
     window.startCustomMixedTest = startCustomMixedTest;
@@ -1169,7 +1177,7 @@
         if (!accordion || !btn) return;
         const isShown = accordion.style.display === 'block';
         accordion.style.display = isShown ? 'none' : 'block';
-        btn.textContent = isShown ? 'View Question Review 📋' : 'Hide Review ✕';
+        btn.textContent = isShown ? 'View Question Review' : 'Hide Review ✕';
     };
 
     window.retestCurrentSet = function () {

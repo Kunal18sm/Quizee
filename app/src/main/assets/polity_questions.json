@@ -468,7 +468,7 @@
     "id": 6636
   },
   {
-    "question": "________ of the Constitution of India deals with emergency due to 229 POLITY war, external aggression or armed rebellion",
+    "question": "________ of the Constitution of India deals with emergency due to war, external aggression or armed rebellion",
     "options": [
       "Article 350",
       "Article 352",
@@ -1040,7 +1040,7 @@
     "id": 6680
   },
   {
-    "question": "The power to enquire into and decide all the doubts and disputes arising out of election of the president is vested in: 248 POLITY",
+    "question": "The power to enquire into and decide all the doubts and disputes arising out of election of the president is vested in:",
     "options": [
       "The Chairman of Rajya Sabha",
       "The Prime Minister of India",
@@ -1573,7 +1573,7 @@
     "id": 6721
   },
   {
-    "question": "The Right against exploitation is a _____. शोषण के िव अिधकार एक _____ है |",
+    "question": "The Right against exploitation is a _____.",
     "options": [
       "Constitutional Right",
       "Method",
@@ -3640,7 +3640,7 @@
     "id": 6880
   },
   {
-    "question": "In 1967, which of the following languages was included in the list of state languages of the Indian Constitution ? 1967 म भारत के संिवधान म राजभाषाओं की सूची म िनिलखत म से कौन सी भाषा को शािमल िकया गया था ?",
+    "question": "In 1967, which of the following languages was included in the list of state languages of the Indian Constitution ?",
     "options": [
       "Bengali",
       "Sindhi",
@@ -3653,7 +3653,7 @@
     "id": 6881
   },
   {
-    "question": "Which of the following Articles of the Constitution of India gurantees the Right to Freedom of Religion? भारत के संिवधान के िनिलखत म से कौन सा अनुछे द धम का तंता का अिधकार दान करता है ?",
+    "question": "Which of the following Articles of the Constitution of India gurantees the Right to Freedom of Religion?",
     "options": [
       "Articles 14-18",
       "Articles 19-22",
@@ -3666,12 +3666,12 @@
     "id": 6882
   },
   {
-    "question": "Inter-State Council was set up by the recommendations of which committee? अंतराीय परषद की थापना िकस सिमित की िसफारश पर की गयी थी ?",
+    "question": "Inter-State Council was set up by the recommendations of which committee?",
     "options": [
-      "Sarkaria committee/ सरकारया आयोग",
-      "Y V Reddy Committee/ वाई वी रे ी सिमित",
-      "TSR Subramanian committee/ टीएसआर सुमम सिमित",
-      "Chandrababu Naidu committee/ चंबाबू नायडू सिमित"
+      "Sarkaria committee",
+      "Y V Reddy Committee",
+      "TSR Subramanian committee",
+      "Chandrababu Naidu committee"
     ],
     "correctIndex": 0,
     "category": "Polity: Making of Constitution, Preamble & Sources",
@@ -5304,12 +5304,12 @@
     "id": 7008
   },
   {
-    "question": "Upper House of the Indian Parliament is also known as _____. भारतीय संसद के ऊपरी सदन को _____ नाम से भी जाना जाता है |",
+    "question": "Upper House of the Indian Parliament is also known as _____.",
     "options": [
-      "Lok Sabha/ लोकसभा",
+      "Lok Sabha",
       "Rajya Sabha",
-      "Vidhan Parishad/ िवधान परषद्",
-      "Vidhan Sabha/ िवधान सभा"
+      "Vidhan Parishad",
+      "Vidhan Sabha"
     ],
     "correctIndex": 1,
     "category": "Polity: Parliament of India (Articles 79-123)",
@@ -6214,12 +6214,12 @@
     "id": 7078
   },
   {
-    "question": "Who is the Supreme Commander of the defence forces of India ? भारत के सुरा बलों के सव सेनापित कौन होते ह ?",
+    "question": "Who is the Supreme Commander of the defence forces of India ?",
     "options": [
-      "President/ रा पित",
-      "Chief of Defence/ रा मुख",
-      "Prime Minister/ धानमंी",
-      "Defence Minister/ रा मंी"
+      "President",
+      "Chief of Defence",
+      "Prime Minister",
+      "Defence Minister"
     ],
     "correctIndex": 0,
     "category": "Polity: President, Vice-President & Union Executive (Articles 52-78)",
@@ -7280,7 +7280,7 @@
     "id": 7160
   },
   {
-    "question": "______ are the guidelines laid down by the Supreme Court for specific requirements and procedures, which the police have to follow to arrest, detain and interrogate any person. ______ िविश आवकताओं और ियाओं के िलए सुीम कोट ारा िनधारत िदशा-िनदश ह, िजनका पालन पुिलस को िकसी भी को िगरार करने, िहरासत म लेने और पूछताछ करने के िलए करना पड़ता है |",
+    "question": "______ are the guidelines laid down by the Supreme Court for specific requirements and procedures, which the police have to follow to arrest, detain and interrogate any person.",
     "options": [
       "K.C Roberto Guidelines",
       "D. K Basu Guidelines",
@@ -7293,7 +7293,7 @@
     "id": 7161
   },
   {
-    "question": "Any act passed by the parliament becomes a law only after the approval of _______. _______ की ीकृ ित ा होने के बाद ही संसद ारा पारत कोई अिधिनयम कानून बनता है |",
+    "question": "Any act passed by the parliament becomes a law only after the approval of _______.",
     "options": [
       "Law Minister",
       "President",
@@ -8112,7 +8112,7 @@
     "id": 7224
   },
   {
-    "question": "In India, which of the following articles of the Constitution of India provides for the formation of a new state? 233 POLITY",
+    "question": "In India, which of the following articles of the Constitution of India provides for the formation of a new state?",
     "options": [
       "Article 1",
       "Article 3",

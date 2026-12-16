@@ -1268,7 +1268,7 @@
       "Tokyo"
     ],
     "correctIndex": 2,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2837
   },
   {
@@ -1280,7 +1280,7 @@
       "United States (St. Louis)"
     ],
     "correctIndex": 2,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2838
   },
   {
@@ -1292,7 +1292,7 @@
       "Greece"
     ],
     "correctIndex": 0,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2839
   },
   {
@@ -1304,7 +1304,7 @@
       "Soviet Union (Russia)"
     ],
     "correctIndex": 3,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2840
   },
   {
@@ -1316,7 +1316,7 @@
       "Switzerland"
     ],
     "correctIndex": 0,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2841
   },
   {
@@ -1328,7 +1328,7 @@
       "Great Britain"
     ],
     "correctIndex": 0,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2842
   },
   {
@@ -1340,7 +1340,7 @@
       "Egypt"
     ],
     "correctIndex": 1,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2843
   },
   {
@@ -1352,7 +1352,7 @@
       "United States of America"
     ],
     "correctIndex": 3,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2844
   },
   {
@@ -1364,7 +1364,7 @@
       "France"
     ],
     "correctIndex": 2,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2845
   },
   {
@@ -1376,7 +1376,7 @@
       "Argentina"
     ],
     "correctIndex": 1,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2846
   },
   {
@@ -1388,7 +1388,7 @@
       "Curiosity"
     ],
     "correctIndex": 0,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2847
   },
   {
@@ -1400,7 +1400,7 @@
       "Discovery"
     ],
     "correctIndex": 1,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2848
   },
   {
@@ -1412,7 +1412,7 @@
       "New Delhi (India)"
     ],
     "correctIndex": 1,
-    "category": "First in World (Milestones)",
+    "category": "First in World & India",
     "id": 2849
   },
   {
@@ -5492,7 +5492,7 @@
       "18"
     ],
     "correctIndex": 3,
-    "category": "Biosphere Reserves in India",
+    "category": "National Parks & Sanctuaries",
     "id": 3189
   },
   {
@@ -5504,7 +5504,7 @@
       "Gulf of Mannar"
     ],
     "correctIndex": 2,
-    "category": "Biosphere Reserves in India",
+    "category": "National Parks & Sanctuaries",
     "id": 3190
   },
   {
@@ -5516,7 +5516,7 @@
       "Nilgiri"
     ],
     "correctIndex": 1,
-    "category": "Biosphere Reserves in India",
+    "category": "National Parks & Sanctuaries",
     "id": 3191
   },
   {
@@ -5528,7 +5528,7 @@
       "Saddle Peak"
     ],
     "correctIndex": 1,
-    "category": "Biosphere Reserves in India",
+    "category": "National Parks & Sanctuaries",
     "id": 3192
   },
   {
@@ -5540,7 +5540,7 @@
       "13"
     ],
     "correctIndex": 3,
-    "category": "Biosphere Reserves in India",
+    "category": "National Parks & Sanctuaries",
     "id": 3193
   },
   {
@@ -5552,7 +5552,7 @@
       "Cold Desert Biosphere Reserve (Himachal Pradesh)"
     ],
     "correctIndex": 3,
-    "category": "Biosphere Reserves in India",
+    "category": "National Parks & Sanctuaries",
     "id": 3194
   },
   {
@@ -7656,150 +7656,6 @@
     "id": 3369
   },
   {
-    "question": "Which legendary Indian spin bowler was nicknamed 'Jumbo'?",
-    "options": [
-      "Ravichandran Ashwin",
-      "Harbhajan Singh",
-      "Anil Kumble",
-      "Bishan Singh Bedi"
-    ],
-    "correctIndex": 2,
-    "category": "Sports Personalities Nicknames",
-    "id": 3370
-  },
-  {
-    "question": "Which Indian cricketer is famously known as 'Turbanator'?",
-    "options": [
-      "Yuvraj Singh",
-      "Bishan Singh Bedi",
-      "Navjot Singh Sidhu",
-      "Harbhajan Singh"
-    ],
-    "correctIndex": 3,
-    "category": "Sports Personalities Nicknames",
-    "id": 3371
-  },
-  {
-    "question": "Which fast bowler was known as the 'Mysore Express'?",
-    "options": [
-      "Venkatesh Prasad",
-      "Ashish Nehra",
-      "Zaheer Khan",
-      "Javagal Srinath"
-    ],
-    "correctIndex": 3,
-    "category": "Sports Personalities Nicknames",
-    "id": 3372
-  },
-  {
-    "question": "Who is famously known as 'Captain Cool' / 'Mahi'?",
-    "options": [
-      "M.S. Dhoni",
-      "Rohit Sharma",
-      "Virat Kohli",
-      "Rahul Dravid"
-    ],
-    "correctIndex": 0,
-    "category": "Sports Personalities Nicknames",
-    "id": 3373
-  },
-  {
-    "question": "6-time World Boxing Champion Mary Kom was honored with the title:",
-    "options": [
-      "Magnificent Mary / Meethoileima",
-      "Iron Fist",
-      "Pocket Dynamo",
-      "Dhing Express"
-    ],
-    "correctIndex": 0,
-    "category": "Sports Personalities Nicknames",
-    "id": 3374
-  },
-  {
-    "question": "Which batting stalwart was known as 'The Wall' and 'Mr. Dependable'?",
-    "options": [
-      "Sunil Gavaskar",
-      "Rahul Dravid",
-      "Cheteshwar Pujara",
-      "VVS Laxman"
-    ],
-    "correctIndex": 1,
-    "category": "Sports Personalities Nicknames",
-    "id": 3375
-  },
-  {
-    "question": "Which dynamic Indian opener and captain is known as 'Hitman'?",
-    "options": [
-      "Virender Sehwag",
-      "Rohit Sharma",
-      "Shikhar Dhawan",
-      "KL Rahul"
-    ],
-    "correctIndex": 1,
-    "category": "Sports Personalities Nicknames",
-    "id": 3376
-  },
-  {
-    "question": "Who is celebrated as 'Master Blaster' and 'Bombay Bomber'?",
-    "options": [
-      "Sanath Jayasuriya",
-      "Sachin Tendulkar",
-      "Vivian Richards",
-      "Brian Lara"
-    ],
-    "correctIndex": 1,
-    "category": "Sports Personalities Nicknames",
-    "id": 3377
-  },
-  {
-    "question": "Sunil Gavaskar was widely known by which nicknames?",
-    "options": [
-      "Master Blaster",
-      "Jumbo",
-      "Little Master / Sunny",
-      "Hitman"
-    ],
-    "correctIndex": 2,
-    "category": "Sports Personalities Nicknames",
-    "id": 3378
-  },
-  {
-    "question": "Virat Kohli is popularly known by which nicknames?",
-    "options": [
-      "Hitman",
-      "Dada",
-      "King Kohli / Cheeku",
-      "Run Machine / Gauti"
-    ],
-    "correctIndex": 2,
-    "category": "Sports Personalities Nicknames",
-    "id": 3379
-  },
-  {
-    "question": "Virender Sehwag was affectionately called:",
-    "options": [
-      "Sunny",
-      "Dada",
-      "Veeru / Multan ka Sultan",
-      "Gauti"
-    ],
-    "correctIndex": 2,
-    "category": "Sports Personalities Nicknames",
-    "id": 3380
-  },
-  {
-    "question": "Zaheer Khan, Indian left-arm pacer, was nicknamed:",
-    "options": [
-      "Delhi Express",
-      "Mysore Express",
-      "Rawalpindi Express",
-      "Baroda Express"
-    ],
-    "correctIndex": 3,
-    "category": "Sports Personalities Nicknames",
-    "id": 3381
-  },
-  {
     "question": "The Abel Prize is awarded annually in which field?",
     "options": [
       "Physics",
@@ -9526,114 +9382,6 @@
     "correctIndex": 3,
     "category": "Books and Authors",
     "id": 3525
-  },
-  {
-    "question": "Rock Garden of Chandigarh was created by which visionary artist using recycled waste?",
-    "options": [
-      "Le Corbusier",
-      "Nek Chand",
-      "Satish Gujral",
-      "Sobha Singh"
-    ],
-    "correctIndex": 1,
-    "category": "Famous Gardens of India",
-    "id": 3526
-  },
-  {
-    "question": "Pinjore Garden (Yadavindra Gardens) is located near which city in Haryana?",
-    "options": [
-      "Karnal",
-      "Panchkula",
-      "Kurukshetra",
-      "Ambala"
-    ],
-    "correctIndex": 1,
-    "category": "Famous Gardens of India",
-    "id": 3527
-  },
-  {
-    "question": "Shalimar Bagh and Nishat Bagh were built by Mughal royalty around which lake in Srinagar?",
-    "options": [
-      "Nigeen Lake",
-      "Manasbal Lake",
-      "Wular Lake",
-      "Dal Lake (Jammu & Kashmir)"
-    ],
-    "correctIndex": 3,
-    "category": "Famous Gardens of India",
-    "id": 3528
-  },
-  {
-    "question": "Brindavan Gardens, famous for illuminated musical fountains, is located near which dam in Karnataka?",
-    "options": [
-      "Linganamakki Dam",
-      "Krishna Raja Sagara (KRS) Dam, Mysore",
-      "Almatti Dam",
-      "Tungabhadra Dam"
-    ],
-    "correctIndex": 1,
-    "category": "Famous Gardens of India",
-    "id": 3529
-  },
-  {
-    "question": "Lalbagh Botanical Garden, famous for its glass house and annual flower show, is in:",
-    "options": [
-      "Mysore",
-      "Coimbatore",
-      "Ooty",
-      "Bengaluru (Karnataka)"
-    ],
-    "correctIndex": 3,
-    "category": "Famous Gardens of India",
-    "id": 3530
-  },
-  {
-    "question": "Malampuzha Garden is located in which district of Kerala?",
-    "options": [
-      "Thrissur",
-      "Ernakulam",
-      "Palakkad",
-      "Kozhikode"
-    ],
-    "correctIndex": 2,
-    "category": "Famous Gardens of India",
-    "id": 3531
-  },
-  {
-    "question": "Hanging Gardens (Pherozeshah Mehta Gardens) are located on Malabar Hill in:",
-    "options": [
-      "Nashik",
-      "Mumbai (Maharashtra)",
-      "Nagpur",
-      "Pune"
-    ],
-    "correctIndex": 1,
-    "category": "Famous Gardens of India",
-    "id": 3532
-  },
-  {
-    "question": "Government Botanical Garden, established in 1848, is in which hill station of Tamil Nadu?",
-    "options": [
-      "Kodaikanal",
-      "Ooty (Udhagamandalam)",
-      "Coonoor",
-      "Yercaud"
-    ],
-    "correctIndex": 1,
-    "category": "Famous Gardens of India",
-    "id": 3533
-  },
-  {
-    "question": "Acharya Jagadish Chandra Bose Indian Botanic Garden, home to the Great Banyan Tree, is in:",
-    "options": [
-      "Shibpur, Howrah (Kolkata, West Bengal)",
-      "Darjeeling",
-      "Siliguri",
-      "Kalimpong"
-    ],
-    "correctIndex": 0,
-    "category": "Famous Gardens of India",
-    "id": 3534
   },
   {
     "question": "Neemrana Fort is an ancient 16th-century hill-fort located in which district of Rajasthan?",

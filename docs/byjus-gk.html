@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BYJU'S Static GK Special Quiz Hub (58 Topics & 1,260+ MCQs) | Quizee</title>
-    <meta name="description" content="Practice section-wise Static GK quizzes across 58 high-yield topics curated from BYJU'S Govt Exam archives. Covers all data tables with 1,260+ MCQs for Capitals, Rivers, Mountains, Schemes, Polity, Banking, Sports, and Awards.">
+    <title>BYJU'S Static GK Quiz Hub (37 SSC CGL Topics & 930+ MCQs) | Quizee</title>
+    <meta name="description" content="Practice section-wise Static GK quizzes across 37 high-yield SSC CGL topics curated from BYJU'S Govt Exam archives with 930+ MCQs for Capitals, Rivers, Mountains, Schemes, Polity, Sports, and Awards.">
     <link rel="icon" type="image/png" href="assets/favicon.png">
 
     <!-- PWA & 100% Offline Support -->
@@ -22,17 +22,17 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="assets/byjus_gk.css?v=3">
+    <link rel="stylesheet" href="assets/byjus_gk.css?v=7">
 
     <style>
         :root {
-            --primary: #6366f1;
-            --primary-glow: #818cf8;
-            --bg-dark: #0b0f19;
-            --card-bg: #151d2c;
-            --card-border: #2b384e;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
+            --primary: #bef264;
+            --primary-glow: #d9f99d;
+            --bg-dark: #080908;
+            --card-bg: #0f120f;
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f5f7f5;
+            --text-muted: #9ca3af;
         }
 
         *, *::before, *::after {
@@ -57,7 +57,7 @@
             left: 0;
             width: 100%;
             z-index: 1000;
-            background: rgba(11, 15, 25, 0.92);
+            background: rgba(5, 6, 6, 0.94);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -229,7 +229,7 @@
             color: #c7d2fe;
         }
     </style>
-    <link rel="stylesheet" href="assets/quizee-theme.css?v=9">
+    <link rel="stylesheet" href="assets/quizee-theme.css?v=13">
 </head>
 <body>
     <audio id="quizeAudioPlayer" preload="auto">
@@ -304,7 +304,7 @@
         <section class="byjus-hero">
             <div>
                 <h1 class="byjus-hero-title">BYJU'S Static GK <span>Quiz Hub</span></h1>
-                <p class="byjus-hero-sub" id="byjusTotalQuestionsBadge">58 topics · 1,260+ MCQs · Bilingual</p>
+                <p class="byjus-hero-sub" id="byjusTotalQuestionsBadge">37 topics · 930+ MCQs · Bilingual</p>
             </div>
 
             <div class="byjus-hero-actions">
@@ -333,7 +333,7 @@
         <!-- Topic List Header -->
         <div class="byjus-list-header">
             <h2 class="byjus-list-title">Static General Knowledge Curriculum</h2>
-            <span class="byjus-visible-count" id="byjusVisibleCount">Showing 58 Topics</span>
+            <span class="byjus-visible-count" id="byjusVisibleCount">Showing 37 Topics</span>
         </div>
 
         <!-- Topics Cards Grid -->
@@ -378,7 +378,6 @@
                 <div class="byjus-modal-body">
                     <!-- Question Card -->
                     <div class="byjus-q-card">
-                        <span class="byjus-q-cat-tag" id="byjusQuestionCategoryTag">Static GK</span>
                         <div class="byjus-q-text" id="byjusQuestionText">Loading question...</div>
                     </div>
 
@@ -489,8 +488,9 @@
     </div>
 
     <!-- Scripts -->
-    <script src="data/byjus_gk_data.js"></script>
-    <script src="assets/byjus_gk.js?v=4"></script>
+    <script src="data/byjus_gk_data.js?v=2"></script>
+    <script src="assets/topic-icons.js?v=1"></script>
+    <script src="assets/byjus_gk.js?v=9"></script>
     <script>
         // Mobile menu toggle
         const toggleBtn = document.getElementById('byjusMobileToggle');

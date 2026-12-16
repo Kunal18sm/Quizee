@@ -21,12 +21,12 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="assets/web_tests.css?v=4.7">
+    <link rel="stylesheet" href="assets/web_tests.css?v=4.9">
 
     <style>
         body {
-            background-color: #0b0f19;
-            color: #f8fafc;
+            background-color: #080908;
+            color: #f5f7f5;
             font-family: 'Plus Jakarta Sans', sans-serif;
             margin: 0;
             padding: 0;
@@ -34,7 +34,7 @@
         }
 
         .mock-nav-bar {
-            background: rgba(11, 15, 25, 0.9);
+            background: rgba(5, 6, 6, 0.94);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             position: sticky;
             top: 0;
@@ -113,8 +113,8 @@
                 display: none;
             }
             .mock-nav-download-btn {
-                background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
-                color: #fff !important;
+                background: #bef264 !important;
+                color: #050606 !important;
                 padding: 5px 11px !important;
                 border-radius: 14px !important;
                 font-weight: 700 !important;
@@ -129,9 +129,9 @@
         }
         .mock-hero-badge {
             display: inline-block;
-            background: rgba(99, 102, 241, 0.12);
-            border: 1px solid rgba(99, 102, 241, 0.3);
-            color: #818cf8;
+            background: rgba(190, 242, 100, 0.12);
+            border: 1px solid rgba(190, 242, 100, 0.30);
+            color: #bef264;
             padding: 4px 12px;
             border-radius: 20px;
             font-size: 11.5px;
@@ -142,12 +142,10 @@
             font-size: 32px;
             font-weight: 800;
             margin: 0 0 6px 0;
-            color: #f8fafc;
+            color: #f5f7f5;
         }
         .mock-hero h1 span {
-            background: linear-gradient(135deg, #818cf8, #38bdf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: #bef264;
         }
         .mock-hero p {
             color: #94a3b8;
@@ -161,16 +159,16 @@
             flex-wrap: wrap;
             gap: 8px;
             padding: 10px 14px;
-            background: #141c2b;
+            background: #0f120f;
             border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 12px;
             align-items: center;
             font-size: 12px;
-            color: #94a3b8;
+            color: #9ca3af;
         }
         .quota-chip {
-            background: #1e293b;
-            color: #cbd5e1;
+            background: #161a16;
+            color: #e5e7eb;
             padding: 3px 8px;
             border-radius: 6px;
             font-weight: 600;
@@ -185,23 +183,23 @@
             margin: 20px 0 24px;
         }
         .level-tab-card {
-            background: #141c2b;
+            background: #0f120f;
             border: 1.5px solid rgba(255, 255, 255, 0.08);
             border-radius: 14px;
             padding: 14px 16px;
             cursor: pointer;
             transition: all 0.2s;
             text-align: left;
-            color: #f8fafc;
+            color: #f5f7f5;
         }
         .level-tab-card:hover {
-            border-color: #6366f1;
+            border-color: rgba(190, 242, 100, 0.4);
             transform: translateY(-2px);
         }
         .level-tab-card.active {
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(15, 23, 42, 0.9));
-            border-color: #6366f1;
-            box-shadow: 0 4px 16px -2px rgba(99, 102, 241, 0.35);
+            background: linear-gradient(135deg, rgba(190, 242, 100, 0.14), rgba(15, 18, 15, 0.95));
+            border-color: #bef264;
+            box-shadow: 0 4px 16px -2px rgba(190, 242, 100, 0.22);
         }
         .level-pill-badge {
             display: inline-block;
@@ -239,7 +237,7 @@
             gap: 16px;
         }
         .mock-item-box {
-            background: #141c2b;
+            background: #0f120f;
             border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 14px;
             padding: 16px;
@@ -249,7 +247,7 @@
             transition: all 0.2s;
         }
         .mock-item-box:hover {
-            border-color: #6366f1;
+            border-color: rgba(190, 242, 100, 0.35);
             transform: translateY(-2px);
             box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5);
         }
@@ -262,15 +260,15 @@
         .mock-box-num {
             font-size: 16px;
             font-weight: 800;
-            color: #f8fafc;
+            color: #f5f7f5;
         }
         .mock-box-score {
             font-size: 11px;
             font-weight: 700;
             padding: 2px 8px;
             border-radius: 10px;
-            background: #1e293b;
-            color: #94a3b8;
+            background: #161a16;
+            color: #9ca3af;
         }
         .mock-box-score.done {
             background: rgba(16, 185, 129, 0.15);
@@ -279,7 +277,7 @@
         }
         .mock-box-meta {
             font-size: 12px;
-            color: #94a3b8;
+            color: #9ca3af;
             margin-bottom: 14px;
         }
         .mock-box-actions {
@@ -288,9 +286,9 @@
             gap: 8px;
         }
         .btn-box-practice {
-            background: #1e293b;
-            border: 1px solid #334155;
-            color: #cbd5e1;
+            background: #161a16;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #e5e7eb;
             padding: 8px 10px;
             border-radius: 8px;
             font-size: 12px;
@@ -353,7 +351,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="assets/quizee-theme.css?v=9">
+    <link rel="stylesheet" href="assets/quizee-theme.css?v=13">
 </head>
 <body>
     <audio id="quizeAudioPlayer" preload="auto">
@@ -404,17 +402,18 @@
     <!-- Hero -->
     <section class="mock-hero">
         <h1>60 Full-Length <span>Mock Tests</span></h1>
-        <p>100 questions · 60 minutes · 200 marks (+2.0 / -0.50) · 7 SSC subjects</p>
+        <p>100 questions · 60 minutes · 200 marks (+2.0 / -0.50) · 8 SSC CGL sections</p>
 
         <!-- Quota Strip -->
         <div class="mock-quota-strip">
-            <span class="quota-chip">English: 30</span>
-            <span class="quota-chip">Static GK: 18</span>
-            <span class="quota-chip">History: 14</span>
-            <span class="quota-chip">Polity: 12</span>
-            <span class="quota-chip">Geography: 10</span>
-            <span class="quota-chip">Science: 10</span>
-            <span class="quota-chip">Economy: 6</span>
+            <span class="quota-chip">Math: 25</span>
+            <span class="quota-chip">English: 25</span>
+            <span class="quota-chip">Static GK: 14</span>
+            <span class="quota-chip">History: 10</span>
+            <span class="quota-chip">Polity: 8</span>
+            <span class="quota-chip">Geography: 8</span>
+            <span class="quota-chip">Biology: 6</span>
+            <span class="quota-chip">Economics: 4</span>
         </div>
 
         <!-- Level Selector Tabs -->
@@ -476,7 +475,6 @@
             <!-- Active Test Body -->
             <div class="web-test-body" id="webTestActiveBody">
                 <div class="web-question-card">
-                    <span class="question-category-tag" id="webQuestionCategory">General</span>
                     <div class="question-diagram-container" id="webQuestionDiagram" style="display:none;"></div>
                     <div class="question-text-content" id="webQuestionText">Loading question...</div>
                 </div>
@@ -552,8 +550,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="data/all_questions.js?v=4.5"></script>
-    <script src="assets/web_tests.js?v=4.5"></script>
+    <script src="data/all_questions.js?v=4.6"></script>
+    <script src="assets/web_tests.js?v=4.8"></script>
     <script>
         let currentLevel = 2;
 
@@ -599,7 +597,7 @@
                             </div>
                             <div class="mock-box-meta">
                                 100 Qs • 60 Mins • 200 Marks<br>
-                                <span style="font-size:12px; color:var(--text-muted);">7 SSC subjects</span>
+                                <span style="font-size:12px; color:var(--text-muted);">8 SSC sections</span>
                             </div>
                             <div style="margin-bottom:12px;">
                                 <span class="mock-box-score ${isDone ? 'done' : ''}">${scoreText}</span>

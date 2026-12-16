@@ -1,35 +1,67 @@
 /* =========================================================
-   QUIZEE UNIFIED DESIGN SYSTEM (Graphite Dark + Warm Amber)
-   Shared across Home, Mock Tests, BYJU'S GK & Study Tables
+   QUIZEE UNIFIED DESIGN SYSTEM (Obsidian Dark + Electric Lime)
+   Shared across Home, Mock Tests, BYJU'S GK, Study Tables & Tasks
    ========================================================= */
 
 :root {
-    --bg-deep: #0f0f10;
-    --bg-dark: #141415;
-    --card-bg: #19191b;
-    --bg-raised: #232325;
-    --card-border: rgba(237, 237, 237, 0.08);
-    --card-border-strong: rgba(237, 237, 237, 0.14);
-    --text-main: #ededed;
-    --text-secondary: #a1a1a6;
-    --text-muted: #85858b;
-    --accent: #f59e0b;
-    --accent-hover: #fbbf24;
-    --accent-tint: rgba(245, 158, 11, 0.12);
-    --accent-border: rgba(245, 158, 11, 0.28);
-    --accent-ink: #141415;
-    --primary: #f59e0b;
-    --primary-glow: #fbbf24;
-    --secondary: #d97706;
-    --correct-green: #4cc38a;
-    --wrong-red: #e5484d;
-    --amber: #f59e0b;
+    --bg-deep: #050606;
+    --bg-dark: #080908;
+    --card-bg: #0f120f;
+    --bg-raised: #161a16;
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-border-strong: rgba(190, 242, 100, 0.18);
+    --text-main: #f5f7f5;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --accent: #bef264;
+    --accent-hover: #d9f99d;
+    --accent-tint: rgba(190, 242, 100, 0.12);
+    --accent-border: rgba(190, 242, 100, 0.34);
+    --accent-ink: #050606;
+    --primary: #bef264;
+    --primary-glow: #a3e635;
+    --secondary: #84cc16;
+    --correct-green: #4ade80;
+    --wrong-red: #f87171;
+    --amber: #bef264;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
+/* Subtle top ambient emerald/lime wash matching reference aesthetic */
+body {
+    background-image: radial-gradient(ellipse 75% 320px at 50% 0%, rgba(163, 230, 53, 0.075), transparent 72%);
+    background-repeat: no-repeat;
+}
+
+/* Subject & Hub Color Coding (Green-led high-contrast accents on Obsidian) */
+[data-subject="math"], .sub-math { --sub-color: #bef264; --sub-bg: rgba(190, 242, 100, 0.13); --sub-border: rgba(190, 242, 100, 0.32); }
+[data-subject="english"], .sub-english { --sub-color: #34d399; --sub-bg: rgba(52, 211, 153, 0.13); --sub-border: rgba(52, 211, 153, 0.32); }
+[data-subject="static_gk"], .sub-static_gk { --sub-color: #2dd4bf; --sub-bg: rgba(45, 212, 191, 0.13); --sub-border: rgba(45, 212, 191, 0.32); }
+[data-subject="history"], .sub-history { --sub-color: #fbbf24; --sub-bg: rgba(251, 191, 36, 0.13); --sub-border: rgba(251, 191, 36, 0.32); }
+[data-subject="geography"], .sub-geography { --sub-color: #4ade80; --sub-bg: rgba(74, 222, 128, 0.13); --sub-border: rgba(74, 222, 128, 0.32); }
+[data-subject="biology"], .sub-biology { --sub-color: #a3e635; --sub-bg: rgba(163, 230, 53, 0.13); --sub-border: rgba(163, 230, 53, 0.32); }
+[data-subject="polity"], .sub-polity { --sub-color: #38bdf8; --sub-bg: rgba(56, 189, 248, 0.13); --sub-border: rgba(56, 189, 248, 0.32); }
+[data-subject="economics"], .sub-economics { --sub-color: #facc15; --sub-bg: rgba(250, 204, 21, 0.13); --sub-border: rgba(250, 204, 21, 0.32); }
+[data-subject="all"], .sub-all { --sub-color: #bef264; --sub-bg: rgba(190, 242, 100, 0.13); --sub-border: rgba(190, 242, 100, 0.32); }
+
+/* BYJU'S GK Category Colors */
+.cat-polity { --sub-color: #38bdf8; --sub-bg: rgba(56, 189, 248, 0.13); --sub-border: rgba(56, 189, 248, 0.32); }
+.cat-world { --sub-color: #2dd4bf; --sub-bg: rgba(45, 212, 191, 0.13); --sub-border: rgba(45, 212, 191, 0.32); }
+.cat-india { --sub-color: #4ade80; --sub-bg: rgba(74, 222, 128, 0.13); --sub-border: rgba(74, 222, 128, 0.32); }
+.cat-sports { --sub-color: #bef264; --sub-bg: rgba(190, 242, 100, 0.13); --sub-border: rgba(190, 242, 100, 0.32); }
+.cat-awards { --sub-color: #fbbf24; --sub-bg: rgba(251, 191, 36, 0.13); --sub-border: rgba(251, 191, 36, 0.32); }
+.cat-science { --sub-color: #a3e635; --sub-bg: rgba(163, 230, 53, 0.13); --sub-border: rgba(163, 230, 53, 0.32); }
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
 html, body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
     background-color: var(--bg-dark) !important;
     color: var(--text-main) !important;
     font-family: var(--font-sans) !important;
@@ -239,21 +271,21 @@ nav.navbar,
 }
 
 .btn-byjus-primary {
-    background: var(--text-main) !important;
-    color: var(--bg-dark) !important;
-    border: 1px solid var(--text-main) !important;
-    border-radius: 8px !important;
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: 999px !important;
     height: 36px;
-    padding: 0 16px !important;
+    padding: 0 18px !important;
     font-size: 13px !important;
-    font-weight: 500 !important;
-    box-shadow: none !important;
+    font-weight: 600 !important;
+    box-shadow: 0 4px 16px rgba(190, 242, 100, 0.18) !important;
     cursor: pointer;
     transition: background-color 140ms var(--ease-out) !important;
 }
 
 .btn-byjus-primary:hover {
-    background: #ffffff !important;
+    background: var(--accent-hover) !important;
     transform: none !important;
 }
 
@@ -377,8 +409,8 @@ nav.navbar,
 
 .byjus-topic-card:hover,
 .byjus-card:hover {
-    border-color: var(--card-border-strong) !important;
-    background: #1d1d20 !important;
+    border-color: var(--sub-border, var(--card-border-strong)) !important;
+    background: var(--bg-raised) !important;
     transform: none !important;
 }
 
@@ -471,14 +503,14 @@ nav.navbar,
 
 .byjus-btn-play,
 .btn-byjus-start {
-    background: var(--text-main) !important;
-    border: 1px solid var(--text-main) !important;
-    color: var(--bg-dark) !important;
+    background: var(--accent) !important;
+    border: 1px solid var(--accent) !important;
+    color: var(--accent-ink) !important;
     height: 32px !important;
     padding: 0 14px !important;
-    border-radius: 6px !important;
+    border-radius: 8px !important;
     font-size: 12px !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
     box-shadow: none !important;
     cursor: pointer;
     transition: background-color 140ms var(--ease-out) !important;
@@ -486,8 +518,8 @@ nav.navbar,
 
 .byjus-btn-play:hover,
 .btn-byjus-start:hover {
-    background: #ffffff !important;
-    color: var(--bg-dark) !important;
+    background: var(--accent-hover) !important;
+    color: var(--accent-ink) !important;
     transform: none !important;
 }
 
@@ -554,10 +586,12 @@ nav.navbar,
     justify-content: flex-start !important;
     gap: 8px !important;
     margin-bottom: 20px !important;
+    background: var(--card-bg) !important;
+    border: 1px solid var(--card-border) !important;
 }
 
 .quota-chip {
-    background: var(--card-bg) !important;
+    background: var(--bg-raised) !important;
     border: 1px solid var(--card-border) !important;
     color: var(--text-secondary) !important;
     border-radius: 6px !important;
@@ -584,7 +618,7 @@ nav.navbar,
 .level-tab-card.active {
     background: var(--bg-raised) !important;
     border-color: var(--accent-border) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(190, 242, 100, 0.14) !important;
 }
 
 .level-tab-name {
@@ -593,7 +627,8 @@ nav.navbar,
 }
 
 .mock-list-card,
-.mock-card {
+.mock-card,
+.mock-item-box {
     background: var(--card-bg) !important;
     border: 1px solid var(--card-border) !important;
     border-radius: 12px !important;
@@ -601,23 +636,31 @@ nav.navbar,
 }
 
 .mock-list-card:hover,
-.mock-card:hover {
+.mock-card:hover,
+.mock-item-box:hover {
     border-color: var(--card-border-strong) !important;
     transform: none !important;
 }
 
+.mock-box-score,
+.btn-box-practice {
+    background: var(--bg-raised) !important;
+    border-color: var(--card-border-strong) !important;
+    color: var(--text-main) !important;
+}
+
 .btn-start-mock,
 .btn-box-exam {
-    background: var(--text-main) !important;
-    color: var(--bg-dark) !important;
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
     border: none !important;
     border-radius: 8px !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
 }
 
 .btn-start-mock:hover,
 .btn-box-exam:hover {
-    background: #ffffff !important;
+    background: var(--accent-hover) !important;
 }
 
 /* =========================================================
@@ -955,16 +998,27 @@ nav.navbar,
     width: 16px;
     height: 16px;
     flex-shrink: 0;
-    color: var(--text-secondary);
+    color: var(--sub-color, var(--text-secondary));
     transition: color 140ms var(--ease-out);
 }
 
 .subject-tab-btn:hover .tab-svg-icon {
-    color: var(--text-main);
+    color: var(--sub-color, var(--text-main));
+}
+
+.subject-tab-btn.active {
+    background: var(--bg-raised) !important;
+    border-color: var(--sub-border, var(--accent-border)) !important;
+    color: var(--text-main) !important;
 }
 
 .subject-tab-btn.active .tab-svg-icon {
-    color: var(--accent);
+    color: var(--sub-color, var(--accent));
+}
+
+.subject-tab-btn.active .tab-count-badge {
+    background: var(--sub-bg, var(--accent-tint)) !important;
+    color: var(--sub-color, var(--accent)) !important;
 }
 
 .card-icon-badge {
@@ -974,9 +1028,9 @@ nav.navbar,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--accent-tint);
-    border: 1px solid var(--accent-border);
-    color: var(--accent);
+    background: var(--sub-bg, var(--accent-tint));
+    border: 1px solid var(--sub-border, var(--accent-border));
+    color: var(--sub-color, var(--accent));
     flex-shrink: 0;
 }
 
@@ -1100,6 +1154,7 @@ nav.navbar,
 .btn-test-skip,
 .btn-modal-exit,
 .btn-byjus-translate,
+.btn-byjus-lang,
 .btn-byjus-skip {
     background: var(--bg-raised) !important;
     border: 1px solid var(--card-border-strong) !important;
@@ -1112,13 +1167,15 @@ nav.navbar,
 .btn-test-skip:hover,
 .btn-modal-exit:hover,
 .btn-byjus-translate:hover,
+.btn-byjus-lang:hover,
 .btn-byjus-skip:hover {
     background: var(--card-bg) !important;
     border-color: var(--accent-border) !important;
 }
 
 .btn-test-translate.active,
-.btn-byjus-translate.active {
+.btn-byjus-translate.active,
+.btn-byjus-lang.active {
     background: var(--accent-tint) !important;
     border-color: var(--accent-border) !important;
     color: var(--accent) !important;
@@ -1135,16 +1192,16 @@ nav.navbar,
 }
 
 .web-question-card,
-.byjus-question-card {
+.byjus-question-card,
+.byjus-q-card {
     background: var(--card-bg) !important;
     border: 1px solid var(--card-border) !important;
 }
 
 .question-category-tag,
-.byjus-q-category {
-    color: var(--accent) !important;
-    font-family: var(--font-mono) !important;
-    letter-spacing: 0.02em !important;
+.byjus-q-category,
+.byjus-q-cat-tag {
+    display: none !important;
 }
 
 .web-option-btn,
@@ -1161,7 +1218,8 @@ nav.navbar,
 }
 
 .web-option-btn .opt-badge,
-.byjus-option-btn .byjus-opt-badge {
+.byjus-option-btn .byjus-opt-badge,
+.byjus-option-btn .byjus-opt-letter {
     background: var(--bg-raised) !important;
     border: 1px solid var(--card-border-strong) !important;
     color: var(--text-secondary) !important;
@@ -1169,10 +1227,16 @@ nav.navbar,
 
 .btn-test-next,
 .btn-byjus-next {
-    background: var(--text-main) !important;
-    color: var(--bg-deep) !important;
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
     border: none !important;
     box-shadow: none !important;
+    font-weight: 600 !important;
+}
+
+.btn-test-next:hover:not(:disabled),
+.btn-byjus-next:hover:not(:disabled) {
+    background: var(--accent-hover) !important;
 }
 
 .btn-test-next:disabled,
@@ -1185,12 +1249,32 @@ nav.navbar,
 .results-score-card,
 .web-explanation-box,
 .byjus-explanation-box,
-.byjus-results-card {
+.byjus-exp-box,
+.byjus-results-card,
+.byjus-score-box,
+.byjus-review-item,
+.confirm-box,
+.byjus-confirm-box,
+.byjus-table-modal-box {
     background: var(--card-bg) !important;
-    border: 1px solid var(--card-border) !important;
+    border: 1px solid var(--card-border-strong) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72) !important;
 }
 
-.results-accuracy-pill {
+.byjus-modal-footer,
+.byjus-table-modal-header {
+    background: var(--bg-deep) !important;
+    border-color: var(--card-border) !important;
+}
+
+.btn-confirm-stay {
+    background: var(--bg-raised) !important;
+    border: 1px solid var(--card-border-strong) !important;
+    color: var(--text-main) !important;
+}
+
+.results-accuracy-pill,
+.byjus-accuracy-chip {
     background: var(--accent-tint) !important;
     color: var(--accent) !important;
     border: 1px solid var(--accent-border) !important;
@@ -1425,8 +1509,8 @@ nav.navbar,
     display: none;
     align-items: center;
     justify-content: center;
-    background: var(--bg-raised, #232325) !important;
-    border: 1px solid var(--card-border-strong, rgba(237, 237, 237, 0.16)) !important;
+    background: var(--bg-raised, #161a16) !important;
+    border: 1px solid var(--card-border-strong, rgba(190, 242, 100, 0.18)) !important;
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--card-border) !important;
     border-radius: 999px !important;
     padding: 4px 6px !important;
@@ -1473,8 +1557,8 @@ nav.navbar,
 
 .qmp-btn-prev:hover,
 .qmp-btn-next:hover {
-    color: var(--accent, #f59e0b) !important;
-    background: var(--accent-tint, rgba(245, 158, 11, 0.12)) !important;
+    color: var(--accent, #bef264) !important;
+    background: var(--accent-tint, rgba(190, 242, 100, 0.12)) !important;
     transform: scale(1.08);
 }
 
@@ -1486,13 +1570,13 @@ nav.navbar,
 .qmp-btn-play {
     width: 32px;
     height: 32px;
-    background: var(--accent, #f59e0b) !important;
-    color: var(--accent-ink, #141415) !important;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35) !important;
+    background: var(--accent, #bef264) !important;
+    color: var(--accent-ink, #050606) !important;
+    box-shadow: 0 2px 8px rgba(190, 242, 100, 0.28) !important;
 }
 
 .qmp-btn-play:hover {
-    background: var(--accent-hover, #fbbf24) !important;
+    background: var(--accent-hover, #d9f99d) !important;
     transform: scale(1.08);
 }
 
@@ -1539,17 +1623,16 @@ nav.navbar,
 }
 
 /* =========================================================
-   STUDY TABLES SPECIFIC PURGE OF YELLOW ACCENTS
+   STUDY TABLES PAGE ACCENT (Emerald + Electric Lime on Obsidian)
    ========================================================= */
 body.page-tables {
-    --accent: #6366f1 !important;
-    --accent-hover: #4f46e5 !important;
-    --accent-tint: rgba(99, 102, 241, 0.12) !important;
-    --accent-border: rgba(99, 102, 241, 0.28) !important;
-    --primary: #6366f1 !important;
-    --primary-glow: #818cf8 !important;
-    --secondary: #4f46e5 !important;
-    --amber: #6366f1 !important;
+    --accent: #4ade80 !important;
+    --accent-hover: #86efac !important;
+    --accent-tint: rgba(74, 222, 128, 0.13) !important;
+    --accent-border: rgba(74, 222, 128, 0.32) !important;
+    --primary: #4ade80 !important;
+    --primary-glow: #86efac !important;
+    --secondary: #22c55e !important;
 }
 
 body.page-tables .drill-card-meta {
@@ -1557,32 +1640,32 @@ body.page-tables .drill-card-meta {
 }
 
 body.page-tables .reader-kicker {
-    color: #818cf8 !important;
+    color: #bef264 !important;
 }
 
 body.page-tables .subject-tab-btn.active {
-    border-color: #6366f1 !important;
+    border-color: rgba(74, 222, 128, 0.4) !important;
     color: #ffffff !important;
 }
 
 body.page-tables .subject-tab-btn.active .tab-svg-icon {
-    color: #818cf8 !important;
+    color: #4ade80 !important;
 }
 
 body.page-tables .subject-tab-btn.active .tab-count-badge {
-    background: rgba(99, 102, 241, 0.16) !important;
-    color: #c7d2fe !important;
+    background: rgba(74, 222, 128, 0.16) !important;
+    color: #bef264 !important;
 }
 
 body.page-tables .drill-card:hover {
-    border-color: rgba(99, 102, 241, 0.4) !important;
+    border-color: rgba(190, 242, 100, 0.36) !important;
 }
 
 body.page-tables .drill-card:hover .drill-card-arrow {
-    color: #818cf8 !important;
+    color: #bef264 !important;
 }
 
 body.page-tables mark.hl {
-    background: rgba(99, 102, 241, 0.25) !important;
-    color: #e0e7ff !important;
+    background: rgba(190, 242, 100, 0.25) !important;
+    color: #f7fee7 !important;
 }

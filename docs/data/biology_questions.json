@@ -1,23 +1,23 @@
 [
   {
-    "question": "Bos mutus is the scientific name for: बोस ूटस िकसका वैािनक नाम है ?",
+    "question": "Bos mutus is the scientific name for:",
     "options": [
-      "Wild Yak/ जंगली याक",
-      "Horse/ घोड़ा",
-      "Ox/ बैल",
-      "Buffalo/ भस"
+      "Wild Yak",
+      "Horse",
+      "Ox",
+      "Buffalo"
     ],
     "correctIndex": 0,
     "category": "Biology",
     "id": 6148
   },
   {
-    "question": "Which is the smallest bone in the human body? मानव शरीर की सबसे छोटी ही कौन सी है ?",
+    "question": "Which is the smallest bone in the human body?",
     "options": [
-      "Incus/ थूणक",
-      "Stapes/ ेपीज",
-      "Malleus/ मैलेउस",
-      "Metatarsal/ पिदकीय"
+      "Incus",
+      "Stapes",
+      "Malleus",
+      "Metatarsal"
     ],
     "correctIndex": 1,
     "category": "Biology",
@@ -180,7 +180,7 @@
     "id": 6162
   },
   {
-    "question": "Which of the following is a fat-soluble vitamin that plays a role in 433 BIOLOGY blood clotting, bone metabolism and regulating blood calcium levels",
+    "question": "Which of the following is a fat-soluble vitamin that plays a role in blood clotting, bone metabolism and regulating blood calcium levels",
     "options": [
       "Vitamin C",
       "Vitamin B",
@@ -1260,7 +1260,7 @@
     "id": 6252
   },
   {
-    "question": "Which of the following gases reduces the oxygen carrying capacity of the blood? 446 BIOLOGY",
+    "question": "Which of the following gases reduces the oxygen carrying capacity of the blood?",
     "options": [
       "Nitric oxide",
       "Carbon dioxide",
@@ -2940,7 +2940,7 @@
     "id": 6392
   },
   {
-    "question": "Who won the Nobel Prize in 1906 for his neuron doctrine? 468 BIOLOGY 1906",
+    "question": "Who won the Nobel Prize in 1906 for his neuron doctrine? 1906",
     "options": [
       "Pierre Curie",
       "Santiago Ramón y Cajal",

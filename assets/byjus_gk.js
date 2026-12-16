@@ -27,16 +27,16 @@
         timerInterval: null
     };
 
-    // Category mapping with crisp inline SVG icons
+    // Category mapping with crisp inline SVG icons + semantic colors
     const CATEGORIES = [
-        { key: 'Polity & Schemes', name: 'Polity & Schemes', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2 6h4l-2-6z"/><path d="M19 7l-2 6h4l-2-6z"/></svg>' },
-        { key: 'World Geography', name: 'World Geography', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' },
-        { key: 'India Geography', name: 'India Geography', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>' },
-        { key: 'Banking & Economy', name: 'Banking & Economy', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>' },
-        { key: 'Sports & Tournaments', name: 'Sports', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
-        { key: 'Awards & Defense', name: 'Awards & Defense', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
-        { key: 'Science & Awareness', name: 'Science', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>' },
-        { key: 'All', name: 'All Topics', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' }
+        { key: 'Polity & Schemes', cls: 'cat-polity', name: 'Polity & Schemes', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2 6h4l-2-6z"/><path d="M19 7l-2 6h4l-2-6z"/></svg>' },
+        { key: 'World Geography', cls: 'cat-world', name: 'World Geography', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' },
+        { key: 'India Geography', cls: 'cat-india', name: 'India Geography', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>' },
+        { key: 'Banking & Economy', cls: 'cat-science', name: 'Banking & Economy', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>' },
+        { key: 'Sports & Tournaments', cls: 'cat-sports', name: 'Sports', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
+        { key: 'Awards & Defense', cls: 'cat-awards', name: 'Awards & Defense', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
+        { key: 'Science & Awareness', cls: 'cat-science', name: 'Science', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>' },
+        { key: 'All', cls: 'sub-all', name: 'All Topics', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' }
     ];
 
     function init() {
@@ -65,9 +65,10 @@
                 ? allTopics.length
                 : allTopics.filter(t => t.category === cat.key).length;
 
+            if (count === 0) return;
             const isActive = activeCategory === cat.key;
             html += `
-                <button type="button" class="subject-tab-btn ${isActive ? 'active' : ''}" onclick="window.byjusSelectCategory('${cat.key}')">
+                <button type="button" class="subject-tab-btn ${cat.cls || ''} ${isActive ? 'active' : ''}" onclick="window.byjusSelectCategory('${cat.key}')">
                     ${cat.icon}
                     <span>${cat.name}</span>
                     <span class="tab-count-badge">${count}</span>
@@ -112,10 +113,13 @@
         }
 
         let html = '';
-        filtered.forEach(topic => {
+        filtered.forEach((topic, idx) => {
             const qList = allQuestionsMap[topic.id] || [];
             const count = qList.length;
             const topicCat = CATEGORIES.find(c => c.key === topic.category) || CATEGORIES[0];
+            const topicVis = (typeof window.getQuizeeTopicVisual === 'function')
+                ? window.getQuizeeTopicVisual(topic.title, topic.category, idx)
+                : { icon: topicCat.icon, style: '' };
 
             // Check localStorage progress
             const storageKey = `byjus_gk_${topic.id}`;
@@ -134,10 +138,10 @@
             }
 
             html += `
-                <div class="byjus-topic-card ${isCompleted ? 'card-completed' : ''}">
+                <div class="byjus-topic-card ${topicCat.cls || ''} ${isCompleted ? 'card-completed' : ''}">
                     <div class="byjus-card-top">
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <span class="card-icon-badge">${topicCat.icon}</span>
+                            <span class="card-icon-badge" style="${topicVis.style}">${topicVis.icon}</span>
                             <span class="byjus-category-tag">${topic.category}</span>
                         </div>
                         ${statusBadge}
@@ -183,7 +187,7 @@
         const statTotalQs = document.getElementById('byjusTotalQuestionsBadge');
         if (statComp) statComp.textContent = `${totalCompleted} / ${allTopics.length}`;
         if (statMastered) statMastered.textContent = `${totalMastered} Topics`;
-        if (statTotalQs) statTotalQs.textContent = `${totalQuestions}+ Exam MCQs`;
+        if (statTotalQs) statTotalQs.textContent = `${allTopics.length} topics · ${totalQuestions.toLocaleString()}+ MCQs · Bilingual`;
     }
 
     function setupEventListeners() {
@@ -216,42 +220,122 @@
         if (tables.length === 0) {
             bodyEl.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-secondary);">No table rows extracted. Please refer to <a href="${topic.url}" target="_blank" style="color:var(--accent);">BYJU'S Source Notes</a>.</div>`;
         } else {
-            let html = '';
-            tables.forEach((tbl, tIdx) => {
-                const headers = tbl.headers || [];
-                const rows = tbl.rows || [];
+            const cleanCell = (v) => {
+                let s = String(v || '').trim();
+                if (/'[a-zA-Z0-9]'/.test(s) || s.includes("''")) {
+                    s = s.replace(/'/g, '');
+                }
+                return s.replace(/\ufffd/g, "'");
+            };
 
-                const cleanCell = (v) => {
-                    let s = String(v || '').trim();
-                    if (/'[a-zA-Z0-9]'/.test(s) || s.includes("''")) {
-                        s = s.replace(/'/g, '');
+            const escapeHtml = (str) => String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const looksLikeHdr = (row) => {
+                if (!Array.isArray(row) || row.length < 2) return false;
+                const nonEmpty = row.map(c => cleanCell(c)).filter(Boolean);
+                if (nonEmpty.length < 2) return false;
+                if (row.length >= 3) return nonEmpty.every(c => c.length <= 45 && !/\d{4}\s*to\s*\d{4}/i.test(c));
+                return /^(s\.?\s*no\.?|sr\.?\s*no\.?|year|name|state|country|date|no\.?|topic|category|winner|party|term|capital|currency|instrument|river|award|title)$/i.test(nonEmpty[0]);
+            };
+
+            const isSerialHdr = (h) => /^(s\.?\s*no\.?|sr\.?\s*no\.?|sl\.?\s*no\.?|#)$/i.test(String(h || '').trim());
+
+            let html = '';
+            let sectionNum = 0;
+            tables.forEach((tbl) => {
+                let headers = (tbl.headers || []).map(cleanCell);
+                let rows = (tbl.rows || []).map(r => r.map(cleanCell));
+                if (headers.join(',') === 'M,T,W,T,F,S,S') return;
+
+                let subTitle = '';
+                if (headers.length === 1 && rows.length >= 2 && rows[0].length > 1) {
+                    subTitle = headers[0];
+                    if (looksLikeHdr(rows[0])) {
+                        headers = rows[0].map((h, i) => h || `Field ${i + 1}`);
+                        rows = rows.slice(1);
+                    } else {
+                        const maxC = Math.max(...rows.map(r => r.length));
+                        headers = Array.from({ length: maxC }, (_, i) => (i === 0 ? 'Item' : 'Details'));
                     }
-                    return s.replace(/\ufffd/g, "'");
-                };
+                }
+
+                const maxCols = Math.max(headers.length, ...rows.map(r => r.length), 1);
+                const normH = Array.from({ length: maxCols }, (_, i) => headers[i] || '');
+                const normRows = rows
+                    .map(r => Array.from({ length: maxCols }, (_, i) => (r[i] !== undefined ? r[i] : '')))
+                    .filter(r => r.some(c => c !== ''));
+
+                if (normRows.length === 0) return;
+                sectionNum++;
+
+                const hasSerial = normH.length >= 2 && isSerialHdr(normH[0]);
+                const titleColIdx = hasSerial ? 1 : 0;
+
+                const cardsHtml = normRows.map((row, rIdx) => {
+                    const serialText = hasSerial ? String(row[0] || '').replace(/\.$/, '').trim() : '';
+                    const titleLabel = normH[titleColIdx] || '';
+                    const titleVal = row[titleColIdx] || '—';
+
+                    const fields = [];
+                    row.forEach((cell, cIdx) => {
+                        if (cIdx === titleColIdx || (hasSerial && cIdx === 0)) return;
+                        if (!cell) return;
+                        fields.push({ lbl: normH[cIdx] || '', val: cell });
+                    });
+
+                    if (fields.length === 0 && !hasSerial) {
+                        return `
+                            <article class="byjus-item-card byjus-item-simple">
+                                <div class="byjus-card-simple-row">
+                                    <span class="byjus-simple-num">${rIdx + 1}</span>
+                                    <div class="byjus-simple-text">${escapeHtml(titleVal)}</div>
+                                </div>
+                            </article>
+                        `;
+                    }
+
+                    return `
+                        <article class="byjus-item-card">
+                            <div class="byjus-card-head">
+                                <div class="byjus-card-head-main">
+                                    ${titleLabel ? `<div class="byjus-card-kicker">${escapeHtml(titleLabel)}</div>` : ''}
+                                    <div class="byjus-card-title">${escapeHtml(titleVal)}</div>
+                                </div>
+                                ${serialText ? `<span class="byjus-serial-badge">#${escapeHtml(serialText)}</span>` : ''}
+                            </div>
+                            ${fields.length > 0 ? `
+                                <div class="byjus-card-fields">
+                                    ${fields.map(f => `
+                                        <div class="byjus-field-row">
+                                            ${f.lbl ? `<div class="byjus-field-label">${escapeHtml(f.lbl)}</div>` : ''}
+                                            <div class="byjus-field-val">${escapeHtml(f.val)}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </article>
+                    `;
+                }).join('');
+
+                const labelText = subTitle
+                    ? `${escapeHtml(subTitle)} (${normRows.length} Items)`
+                    : `Section #${sectionNum} (${normRows.length} Items)`;
 
                 html += `
                     <div class="byjus-table-wrap">
-                        <div class="byjus-table-label">Section Table #${tIdx + 1} (${rows.length} Items Listed)</div>
-                        <div class="byjus-scrollable-table">
-                            <table class="byjus-data-table">
-                                <thead>
-                                    <tr>
-                                        ${headers.map(h => `<th>${cleanCell(h)}</th>`).join('')}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${rows.map(row => `
-                                        <tr>
-                                            ${row.map(cell => `<td>${cleanCell(cell)}</td>`).join('')}
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
+                        <div class="byjus-table-label">${labelText}</div>
+                        <div class="byjus-cards-grid ${normRows.length === 1 ? 'single-col' : ''}">
+                            ${cardsHtml}
                         </div>
                     </div>
                 `;
             });
-            bodyEl.innerHTML = html;
+            bodyEl.innerHTML = html || `<div style="text-align:center; padding:30px; color:var(--text-secondary);">No reference items extracted. Please refer to <a href="${topic.url}" target="_blank" style="color:var(--accent);">BYJU'S Source Notes</a>.</div>`;
         }
 
         modal.classList.add('active');

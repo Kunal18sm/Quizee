@@ -1225,20 +1225,22 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: rgba(99, 102, 241, 0.15);
-    border: 1px solid rgba(99, 102, 241, 0.35);
-    color: #818cf8;
+    background: rgba(190, 242, 100, 0.12);
+    border: 1px solid rgba(190, 242, 100, 0.30);
+    color: #bef264;
     text-decoration: none;
     padding: 6px 12px;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: all 0.2s ease;
 }
 
 .byjus-table-source-link:hover {
-    background: #6366f1;
-    color: #fff;
+    background: #bef264;
+    color: #050606;
 }
 
 .byjus-table-close-btn {
@@ -1254,6 +1256,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     transition: all 0.15s ease;
 }
 
@@ -1270,11 +1273,11 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
 }
 
 .byjus-table-wrap {
-    background: #151d2c;
+    background: #0f120f;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     padding: 14px;
@@ -1284,56 +1287,138 @@
 }
 
 .byjus-table-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: #38bdf8;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-}
-
-.byjus-scrollable-table {
-    overflow-x: auto;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.byjus-data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    text-align: left;
-}
-
-.byjus-data-table thead {
-    background: #1e293b;
-    position: sticky;
-    top: 0;
-}
-
-.byjus-data-table th {
-    padding: 10px 14px;
-    color: #e2e8f0;
-    font-weight: 700;
     font-size: 12px;
+    font-weight: 700;
+    color: #bef264;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 2px solid rgba(99, 102, 241, 0.4);
-    white-space: nowrap;
 }
 
-.byjus-data-table td {
-    padding: 10px 14px;
-    color: #cbd5e1;
+.byjus-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.byjus-cards-grid.single-col {
+    grid-template-columns: 1fr;
+}
+
+.byjus-item-card {
+    background: #131713;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 3px solid #bef264;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.byjus-item-card:nth-child(even) {
+    background: #101410;
+    border-left-color: #4ade80;
+}
+
+.byjus-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: rgba(190, 242, 100, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.byjus-card-head-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.byjus-card-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #bef264;
+    margin-bottom: 2px;
+}
+
+.byjus-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.byjus-serial-badge {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 700;
+    color: #bef264;
+    background: rgba(190, 242, 100, 0.14);
+    border: 1px solid rgba(190, 242, 100, 0.28);
+    padding: 1px 6px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.byjus-card-fields {
+    display: flex;
+    flex-direction: column;
+}
+
+.byjus-field-row {
+    padding: 8px 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.byjus-field-row:last-child {
+    border-bottom: none;
+}
+
+.byjus-field-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #86efac;
+    margin-bottom: 2px;
+}
+
+.byjus-field-val {
+    font-size: 13px;
+    color: #e5e7eb;
     line-height: 1.45;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
-.byjus-data-table tbody tr:nth-child(even) {
-    background: rgba(255, 255, 255, 0.02);
+.byjus-card-simple-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
 }
 
-.byjus-data-table tbody tr:hover {
-    background: rgba(99, 102, 241, 0.08);
+.byjus-simple-num {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 700;
+    color: #bef264;
+    background: rgba(190, 242, 100, 0.12);
+    border-radius: 6px;
+    padding: 2px 7px;
+    flex-shrink: 0;
+}
+
+.byjus-simple-text {
+    font-size: 13px;
+    color: #e5e7eb;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    flex: 1;
 }
 
 .byjus-table-modal-footer {
@@ -1341,12 +1426,37 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 24px;
-    background: #1e293b;
+    background: #080908;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     gap: 12px;
 }
 
 .byjus-table-footer-info {
     font-size: 12px;
-    color: #94a3b8;
+    color: #a1a1a6;
+}
+
+@media (max-width: 720px) {
+    .byjus-table-modal-overlay {
+        padding: 8px;
+    }
+    .byjus-table-modal-header {
+        padding: 12px 14px;
+    }
+    .byjus-table-modal-title {
+        font-size: 15px;
+    }
+    .byjus-table-modal-body {
+        padding: 12px;
+        gap: 14px;
+    }
+    .byjus-table-wrap {
+        padding: 10px;
+    }
+    .byjus-cards-grid {
+        grid-template-columns: 1fr;
+    }
+    .byjus-table-modal-footer {
+        padding: 12px 14px;
+    }
 }

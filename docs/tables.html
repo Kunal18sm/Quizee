@@ -21,16 +21,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/tables.css?v=2">
+    <link rel="stylesheet" href="assets/tables.css?v=6">
 
     <style>
         :root {
-            --primary: #6366f1;
-            --bg-dark: #0b0f19;
-            --card-bg: #121826;
-            --card-border: #232d42;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
+            --primary: #bef264;
+            --bg-dark: #080908;
+            --card-bg: #0f120f;
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f5f7f5;
+            --text-muted: #9ca3af;
         }
 
         *, *::before, *::after {
@@ -54,7 +54,7 @@
             top: 0;
             width: 100%;
             z-index: 1000;
-            background: rgba(11, 15, 25, 0.94);
+            background: rgba(5, 6, 6, 0.94);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -262,11 +262,19 @@
 
         /* Clean Table Hover */
         .clean-table tr:hover td {
-            background: rgba(99, 102, 241, 0.05) !important;
+            background: rgba(129, 140, 248, 0.06) !important;
+        }
+        @media (max-width: 720px) {
+            .clean-table tr:hover td:first-child {
+                background: rgba(129, 140, 248, 0.12) !important;
+            }
+            .clean-table tr:hover td:not(:first-child) {
+                background: transparent !important;
+            }
         }
 
     </style>
-    <link rel="stylesheet" href="assets/quizee-theme.css?v=9">
+    <link rel="stylesheet" href="assets/quizee-theme.css?v=13">
 </head>
 <body class="page-tables">
     <audio id="quizeAudioPlayer" preload="auto">
@@ -350,8 +358,9 @@
     <button type="button" id="btnBackToTop" class="btn-back-top" aria-label="Back to Top">↑</button>
 
     <script src="data/study_tables_data.js"></script>
-    <script src="data/byjus_gk_data.js"></script>
-    <script src="assets/tables.js?v=5"></script>
+    <script src="data/byjus_gk_data.js?v=2"></script>
+    <script src="assets/topic-icons.js?v=1"></script>
+    <script src="assets/tables.js?v=9"></script>
     <script>
         const tablesToggle = document.getElementById('tablesMobileToggle');
         const tablesDrawer = document.getElementById('tablesMobileDrawer');
