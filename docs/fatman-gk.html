@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parmar SSC Fatman GK (87 Sets · 6 Pages/Set) | Quizee</title>
+    <meta name="description" content="Practice complete Parmar SSC Fatman GK 2nd Edition (538 pages) organized by subject into 87 structured 6-page quiz sets across Geography, History, Polity, Economics, Science, Environment, and Static GK.">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+
+    <!-- PWA & 100% Offline Support -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#141415">
+    <meta name="color-scheme" content="dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Fatman GK">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets (same unified portal styling as index.html) -->
+    <link rel="stylesheet" href="assets/web_tests.css?v=4.10">
+    <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
+    <link rel="stylesheet" href="assets/fatman_gk.css?v=2">
+</head>
+<body>
+    <audio id="quizeAudioPlayer" preload="auto">
+        <source src="assets/quzeaudio.mp3" type="audio/mpeg">
+        <source src="assets/quzeaudio.mpeg" type="audio/mpeg">
+    </audio>
+
+    <!-- Header Navigation -->
+    <header class="site-header">
+        <div class="nav-container">
+            <nav class="navbar">
+                <a href="index.html" class="logo-wrap">
+                    <img src="assets/icon.png" alt="Quizee Logo" width="34" height="34">
+                    <span class="logo-text">Quizee</span>
+                </a>
+
+                <div class="nav-links-desktop">
+                    <a href="index.html" class="nav-btn">Home</a>
+                    <a href="index.html#online-tests" class="nav-btn">Topic Sets</a>
+                    <a href="mock-tests.html" class="nav-btn">Full Mocks</a>
+                    <a href="fatman-gk.html" class="nav-btn nav-btn-active">Fatman GK</a>
+                    <a href="byjus-gk.html" class="nav-btn">BYJU'S GK</a>
+                    <a href="tables.html" class="nav-btn">Study Tables</a>
+                    <a href="tasks.html" class="nav-btn">Tasks</a>
+                    <button class="nav-btn-audio quize-audio-btn" type="button" title="Play Quizee Music">
+                        <span class="audio-btn-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
+                        <span class="audio-btn-text">Music</span>
+                    </button>
+                    <a href="quizee.apk" download="quizee.apk" class="nav-btn nav-btn-primary">Download APK</a>
+                </div>
+
+                <div class="nav-mobile-actions">
+                    <button class="nav-btn-mobile-audio quize-audio-btn" type="button" aria-label="Play Music" title="Play Quizee Music">
+                        <span class="audio-btn-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
+                    </button>
+                    <button class="hamburger-btn" id="fatmanMobileToggle" aria-label="Toggle navigation">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <div class="mobile-drawer" id="fatmanMobileDrawer">
+            <a href="index.html" class="mobile-nav-link"><span>Home</span></a>
+            <a href="index.html#online-tests" class="mobile-nav-link"><span>Topic Practice Sets</span></a>
+            <a href="mock-tests.html" class="mobile-nav-link"><span>60 Full Mock Tests</span></a>
+            <a href="fatman-gk.html" class="mobile-nav-link active"><span>Fatman GK (87 Sets)</span></a>
+            <a href="byjus-gk.html" class="mobile-nav-link"><span>BYJU'S Static GK</span></a>
+            <a href="tables.html" class="mobile-nav-link"><span>Master Study Tables</span></a>
+            <a href="tasks.html" class="mobile-nav-link"><span>Syllabus Tasks</span></a>
+            <a href="quizee.apk" download="quizee.apk" class="mobile-nav-link" style="background:var(--text-main); color:var(--bg-dark); font-weight:500;"><span>Download Quizee APK</span></a>
+        </div>
+    </header>
+
+    <div class="container">
+        <section id="fatman-tests" class="tests-portal-section" style="padding: 20px 0 64px; margin-top: 8px; border-top: none; border-bottom: none;">
+            <div class="portal-header-box" style="margin-bottom: 24px;">
+                <h2 class="portal-title">Fatman GK <span>6-page sets</span></h2>
+            </div>
+
+            <!-- Last Practiced Quick Resume Banner -->
+            <div class="portal-resume-banner" id="fatmanResumeBanner"></div>
+
+            <!-- Subject Filter Tabs -->
+            <div class="portal-tabs-wrap">
+                <div class="portal-tabs-scroll" id="fatmanSubjectTabs"></div>
+            </div>
+
+            <!-- Clean Compact Search -->
+            <div class="portal-controls-bar">
+                <div class="portal-search-box">
+                    <svg class="portal-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" class="portal-search-input" id="fatmanSearchInput" placeholder="Search topic, set, or page">
+                    <button class="portal-search-clear" id="fatmanSearchClear" aria-label="Clear search">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sets Grid Container -->
+            <div class="topics-grid" id="fatmanTopicsGrid"></div>
+        </section>
+
+        <!-- Sticky Floating Multi-Select Dock -->
+        <div class="web-multi-dock" id="fatmanMultiDock">
+            <div class="dock-header-row">
+                <div class="dock-title">
+                    <span id="fatmanDockSelectedText">Selected: 2 Sets</span>
+                </div>
+                <button class="btn-clear-selection" onclick="window.clearFatmanSelections()">Clear</button>
+            </div>
+            <div class="dock-actions-row">
+                <div class="dock-count-chips">
+                    <button class="dock-chip" onclick="window.selectFatmanMultiCount(25)">25 Qs</button>
+                    <button class="dock-chip active" onclick="window.selectFatmanMultiCount(50)">50 Qs</button>
+                    <button class="dock-chip" onclick="window.selectFatmanMultiCount(100)">100 Qs</button>
+                </div>
+                <button class="btn-start-multi-mixed" id="btnStartFatmanMixed" onclick="window.startFatmanCustomMixed()">
+                    Start custom mixed test (50 Qs)
+                </button>
+            </div>
+        </div>
+
+        <footer>
+            <p>Quizee · Parmar SSC Fatman GK Portal · <a href="index.html">Home</a></p>
+        </footer>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- FULLSCREEN WEB TEST PLAYER MODAL               -->
+    <!-- ============================================== -->
+    <div class="web-test-modal-overlay" id="webTestModal">
+        <div class="web-test-window">
+            <div class="web-test-header">
+                <button class="btn-test-exit" onclick="window.confirmExitTest()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span>Exit Test</span>
+                </button>
+                <div class="test-header-center">
+                    <div class="test-header-title" id="webTestHeaderTitle">Fatman GK Set</div>
+                    <div class="test-header-progress" id="webTestHeaderProgress">Question 1 of 50</div>
+                </div>
+                <div class="test-header-right">
+                    <span class="test-score-pill" id="webTestScorePill">Score: 0</span>
+                    <button class="btn-test-translate" id="btnTestTranslate" onclick="window.toggleTestLanguage()">अ / A Hindi</button>
+                </div>
+            </div>
+
+            <div class="web-test-progress-bar">
+                <div class="web-test-progress-fill" id="webTestProgressFill"></div>
+            </div>
+
+            <!-- Active Test Body -->
+            <div class="web-test-body" id="webTestActiveBody">
+                <div class="web-question-card">
+                    <div class="fatman-q-meta-strip">
+                        <span class="fatman-q-topic-tag" id="fatmanQTopicTag">Topic</span>
+                        <span class="fatman-q-page-tag" id="fatmanQPageTag">Fatman GK · p.1</span>
+                    </div>
+                    <div class="question-text-content" id="webQuestionText">Loading question...</div>
+                </div>
+                <div class="web-options-grid" id="webOptionsContainer"></div>
+                <div class="web-explanation-box" id="webQuestionExplanation" style="display:none;"></div>
+            </div>
+
+            <!-- Active Test Footer -->
+            <div class="web-test-footer" id="webTestFooter">
+                <button class="btn-test-skip" id="btnTestSkip" onclick="window.handleSkipQuestion()">Skip Question</button>
+                <button class="btn-test-next" id="btnTestNext" onclick="window.handleNextQuestion()" disabled>Next Question ➔</button>
+            </div>
+
+            <!-- Test Results View -->
+            <div class="web-test-results-view" id="webTestResultsView">
+                <h3 class="results-main-title" id="resultsMainTitle">Test Completed</h3>
+                <div class="results-subtitle" id="resultsSubtitle">Fatman GK Session Summary</div>
+
+                <div class="results-score-card">
+                    <div class="results-score-digits" id="resultsScoreDigits">0 / 0</div>
+                    <div class="results-accuracy-pill" id="resultsAccuracyPill">0% Accuracy</div>
+                    <div class="results-badge-callout" id="resultsBadgeCallout">Master Level</div>
+
+                    <div class="results-metrics-grid">
+                        <div>
+                            <div class="results-metric-val" style="color:#10b981;" id="resultsMetricCorrect">0</div>
+                            <div class="results-metric-lbl">Correct</div>
+                        </div>
+                        <div>
+                            <div class="results-metric-val" style="color:#ef4444;" id="resultsMetricWrong">0</div>
+                            <div class="results-metric-lbl">Wrong</div>
+                        </div>
+                        <div>
+                            <div class="results-metric-val" style="color:#f59e0b;" id="resultsMetricSkipped">0</div>
+                            <div class="results-metric-lbl">Skipped</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="results-action-buttons">
+                    <button class="btn-results-retest" onclick="window.retestCurrentSet()">
+                        <span>🔁 Retest This Set</span>
+                    </button>
+                    <button class="btn-results-wrong" id="btnRetryWrongResults" style="display:none;">
+                        <span>Retry Wrong</span>
+                    </button>
+                    <button class="btn-results-review" id="btnToggleReview" onclick="window.toggleResultsReview()">
+                        <span>📋 View Detailed Question Review</span>
+                    </button>
+                    <button class="btn-results-close" onclick="window.closeWebTest()">
+                        <span>← Return to Sets</span>
+                    </button>
+                </div>
+
+                <div class="results-review-accordion" id="resultsReviewList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Dialog for Exiting Test -->
+    <div class="web-confirm-modal" id="webExitConfirmModal">
+        <div class="confirm-box">
+            <div class="confirm-title">Exit Practice Test?</div>
+            <div class="confirm-desc">Are you sure you want to exit? Your current in-progress test session will not be saved.</div>
+            <div class="confirm-actions">
+                <button class="btn-confirm-stay" id="btnConfirmStay">Continue Test</button>
+                <button class="btn-confirm-exit" id="btnConfirmExit">Exit Test</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data/fatman_gk_data.js?v=2"></script>
+    <script src="assets/topic-icons.js?v=1"></script>
+    <script src="assets/fatman_gk.js?v=2"></script>
+    <script>
+        const fToggleBtn = document.getElementById('fatmanMobileToggle');
+        const fDrawer = document.getElementById('fatmanMobileDrawer');
+        if (fToggleBtn && fDrawer) {
+            fToggleBtn.addEventListener('click', () => {
+                fToggleBtn.classList.toggle('active');
+                fDrawer.classList.toggle('active');
+            });
+        }
+    </script>
+    <script src="assets/quizee-audio.js?v=2"></script>
+</body>
+</html>

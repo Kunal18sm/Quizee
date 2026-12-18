@@ -1350,6 +1350,98 @@
 .mock-portal-cta:hover {
     background: #ffffff;
 }
+.fatman-home-cta-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto 20px;
+}
+.fatman-home-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    max-width: 580px;
+    padding: 12px 14px 12px 16px;
+    background: var(--card-bg);
+    border: 1px solid rgba(190, 242, 100, 0.24);
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--text-main);
+    box-shadow: inset 0 1px 0 rgba(190, 242, 100, 0.08);
+    transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.fatman-home-cta:hover {
+    background: var(--bg-raised);
+    border-color: rgba(190, 242, 100, 0.52);
+    transform: translateY(-1px);
+}
+.fatman-home-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.fatman-home-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(190, 242, 100, 0.12);
+    border: 1px solid rgba(190, 242, 100, 0.28);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.fatman-home-text {
+    min-width: 0;
+    text-align: left;
+}
+.fatman-home-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+.fatman-home-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 140ms var(--ease-out);
+}
+.fatman-home-cta:hover .fatman-home-action {
+    background: var(--accent-hover);
+}
+@media (max-width: 520px) {
+    .fatman-home-cta {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+    .fatman-home-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+    }
+    .fatman-home-title {
+        font-size: 13.5px;
+    }
+    .fatman-home-action {
+        height: 30px;
+        padding: 0 11px;
+        font-size: 12px;
+    }
+}
 @media (max-width: 768px) {
     .portal-tabs-scroll {
         gap: 6px;
@@ -1389,6 +1481,7 @@
                 <div class="nav-links-desktop">
                     <a href="#online-tests" class="nav-btn">Topic Sets</a>
                     <a href="mock-tests.html" class="nav-btn">Full Mocks</a>
+                    <a href="fatman-gk.html" class="nav-btn">Fatman GK</a>
                     <a href="byjus-gk.html" class="nav-btn">BYJU'S GK</a>
                     <a href="tables.html" class="nav-btn">Study Tables</a>
                     <a href="tasks.html" class="nav-btn">Tasks</a>
@@ -1428,6 +1521,10 @@
                     <span class="mobile-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg></span>
                     <span>60 Full Mock Tests</span>
                 </a>
+                <a href="fatman-gk.html" class="mobile-nav-item">
+                    <span class="mobile-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg></span>
+                    <span>Fatman GK (87 Sets)</span>
+                </a>
                 <a href="byjus-gk.html" class="mobile-nav-item">
                     <span class="mobile-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-8h6v8"></path></svg></span>
                     <span>BYJU'S Static GK</span>
@@ -1457,8 +1554,25 @@
         <!-- SET-WISE ONLINE TESTS PORTAL SECTION           -->
         <!-- ============================================== -->
         <section id="online-tests" class="tests-portal-section" style="padding: 20px 0 64px; margin-top: 8px; border-bottom: none;">
-            <div class="portal-header-box" style="margin-bottom: 24px;">
+            <div class="portal-header-box" style="margin-bottom: 18px;">
                 <h2 class="portal-title">Topic-wise <span>practice sets</span></h2>
+            </div>
+
+            <div class="fatman-home-cta-wrap">
+                <a href="fatman-gk.html" class="fatman-home-cta">
+                    <div class="fatman-home-left">
+                        <span class="fatman-home-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                        </span>
+                        <div class="fatman-home-text">
+                            <div class="fatman-home-title">Parmar SSC Fatman GK</div>
+                        </div>
+                    </div>
+                    <span class="fatman-home-action">
+                        <span>Go</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </span>
+                </a>
             </div>
 
             <!-- Last Practiced Quick Resume Banner -->
