@@ -1,10 +1,11 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v28';
+const CACHE_NAME = 'quizee-offline-v30';
 
 const PRECACHE_ASSETS = [
     './',
     './index.html',
     './mock-tests.html',
+    './fatman-gk.html',
     './byjus-gk.html',
     './tables.html',
     './tasks.html',
@@ -22,6 +23,10 @@ const PRECACHE_ASSETS = [
     './assets/byjus_gk.css',
     './assets/byjus_gk.js?v=9',
     './assets/byjus_gk.js',
+    './assets/fatman_gk.css?v=2',
+    './assets/fatman_gk.css',
+    './assets/fatman_gk.js?v=2',
+    './assets/fatman_gk.js',
     './assets/tables.css?v=6',
     './assets/tables.css',
     './assets/tables.js?v=9',
@@ -35,6 +40,8 @@ const PRECACHE_ASSETS = [
     './data/all_questions.js',
     './data/byjus_gk_data.js?v=2',
     './data/byjus_gk_data.js',
+    './data/fatman_gk_data.js?v=2',
+    './data/fatman_gk_data.js',
     './data/study_tables_data.js',
     './manifest.json'
 ];
@@ -155,6 +162,7 @@ self.addEventListener('fetch', (event) => {
                             if (request.url.includes('tasks')) return caches.match('./tasks.html');
                             if (request.url.includes('tables')) return caches.match('./tables.html');
                             if (request.url.includes('byjus-gk')) return caches.match('./byjus-gk.html');
+                            if (request.url.includes('fatman-gk')) return caches.match('./fatman-gk.html');
                             if (request.url.includes('mock-tests')) return caches.match('./mock-tests.html');
                             return caches.match('./index.html') || caches.match('./');
                         }
