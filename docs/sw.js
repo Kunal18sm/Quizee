@@ -1,5 +1,5 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v27';
+const CACHE_NAME = 'quizee-offline-v28';
 
 const PRECACHE_ASSETS = [
     './',
@@ -8,7 +8,7 @@ const PRECACHE_ASSETS = [
     './byjus-gk.html',
     './tables.html',
     './tasks.html',
-    './assets/quizee-theme.css?v=14',
+    './assets/quizee-theme.css?v=15',
     './assets/quizee-theme.css',
     './assets/quizee-audio.js?v=2',
     './assets/quizee-audio.js',

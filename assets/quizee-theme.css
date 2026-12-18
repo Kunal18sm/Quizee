@@ -1143,15 +1143,37 @@ nav.navbar,
 }
 
 .test-header-title,
-.byjus-modal-title {
-    color: var(--text-main) !important;
+.byjus-quiz-title,
+.byjus-modal-title,
+.byjus-table-modal-title,
+.results-title,
+.byjus-res-title,
+.byjus-score-digits,
+.byjus-review-title {
+    color: var(--quiz-q-text, #cbd5cc) !important;
+    font-weight: 600 !important;
 }
 
 .test-header-progress,
-.byjus-modal-progress-text {
-    color: var(--text-secondary) !important;
+.byjus-quiz-progress-text,
+.byjus-modal-progress-text,
+.byjus-table-modal-sub {
+    color: #8d9990 !important;
     font-family: var(--font-mono) !important;
     font-variant-numeric: tabular-nums;
+}
+
+.byjus-timer-pill {
+    background: #141814 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: var(--quiz-opt-text, #b2beb4) !important;
+}
+
+.test-score-pill,
+.byjus-score-pill {
+    background: rgba(74, 222, 128, 0.10) !important;
+    border: 1px solid rgba(74, 222, 128, 0.25) !important;
+    color: #6ee7b7 !important;
 }
 
 .btn-test-exit,
@@ -1161,9 +1183,9 @@ nav.navbar,
 .btn-byjus-translate,
 .btn-byjus-lang,
 .btn-byjus-skip {
-    background: var(--bg-raised) !important;
-    border: 1px solid var(--card-border-strong) !important;
-    color: var(--text-main) !important;
+    background: #141814 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: var(--quiz-opt-text, #b2beb4) !important;
     box-shadow: none !important;
 }
 
@@ -1174,8 +1196,9 @@ nav.navbar,
 .btn-byjus-translate:hover,
 .btn-byjus-lang:hover,
 .btn-byjus-skip:hover {
-    background: var(--card-bg) !important;
+    background: var(--bg-raised) !important;
     border-color: var(--accent-border) !important;
+    color: var(--quiz-q-text, #cbd5cc) !important;
 }
 
 .btn-test-translate.active,
