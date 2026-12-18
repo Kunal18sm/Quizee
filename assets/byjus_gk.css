@@ -682,8 +682,8 @@
 }
 
 .byjus-q-card {
-    background: #1e293b;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #121612;
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 14px;
     padding: 18px 20px;
     margin-bottom: 20px;
@@ -702,9 +702,9 @@
 
 .byjus-q-text {
     font-size: 16px;
-    font-weight: 600;
-    color: #f8fafc;
-    line-height: 1.5;
+    font-weight: 500;
+    color: #cbd5cc;
+    line-height: 1.6;
 }
 
 /* Options Grid */
@@ -719,11 +719,11 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    background: #182234;
+    background: #0e120e;
     border: 1px solid rgba(255, 255, 255, 0.08);
     padding: 13px 18px;
     border-radius: 12px;
-    color: #e2e8f0;
+    color: #b2beb4;
     font-size: 14.5px;
     font-weight: 500;
     text-align: left;

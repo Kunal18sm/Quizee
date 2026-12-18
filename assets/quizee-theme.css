@@ -13,6 +13,11 @@
     --text-main: #f5f7f5;
     --text-secondary: #9ca3af;
     --text-muted: #6b7280;
+    --quiz-q-text: #cbd5cc;
+    --quiz-opt-text: #b2beb4;
+    --quiz-exp-text: #a8b5ab;
+    --quiz-card-surface: #121612;
+    --quiz-opt-surface: #0e120e;
     --accent: #bef264;
     --accent-hover: #d9f99d;
     --accent-tint: rgba(190, 242, 100, 0.12);
@@ -1194,8 +1199,17 @@ nav.navbar,
 .web-question-card,
 .byjus-question-card,
 .byjus-q-card {
-    background: var(--card-bg) !important;
-    border: 1px solid var(--card-border) !important;
+    background: var(--quiz-card-surface, #121612) !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+
+.question-text-content,
+.byjus-q-text,
+.review-item-qtext,
+.byjus-review-q {
+    color: var(--quiz-q-text, #cbd5cc) !important;
+    font-weight: 500 !important;
+    line-height: 1.6 !important;
 }
 
 .question-category-tag,
@@ -1206,23 +1220,80 @@ nav.navbar,
 
 .web-option-btn,
 .byjus-option-btn {
-    background: var(--card-bg) !important;
-    border: 1px solid var(--card-border) !important;
-    color: var(--text-main) !important;
+    background: var(--quiz-opt-surface, #0e120e) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: var(--quiz-opt-text, #b2beb4) !important;
+}
+
+.web-option-text,
+.byjus-opt-text {
+    color: var(--quiz-opt-text, #b2beb4) !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
 }
 
 .web-option-btn:hover:not(:disabled),
 .byjus-option-btn:hover:not(:disabled) {
-    background: var(--bg-raised) !important;
+    background: #151a15 !important;
     border-color: var(--accent-border) !important;
+    color: var(--quiz-q-text, #cbd5cc) !important;
+}
+
+.web-option-btn:hover:not(:disabled) .web-option-text,
+.byjus-option-btn:hover:not(:disabled) .byjus-opt-text {
+    color: var(--quiz-q-text, #cbd5cc) !important;
 }
 
 .web-option-btn .opt-badge,
+.web-option-btn .web-option-badge,
 .byjus-option-btn .byjus-opt-badge,
 .byjus-option-btn .byjus-opt-letter {
-    background: var(--bg-raised) !important;
-    border: 1px solid var(--card-border-strong) !important;
-    color: var(--text-secondary) !important;
+    background: #181d18 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #8b988e !important;
+}
+
+.web-option-btn.opt-correct,
+.byjus-option-btn.correct {
+    background: rgba(74, 222, 128, 0.10) !important;
+    border-color: rgba(74, 222, 128, 0.45) !important;
+}
+
+.web-option-btn.opt-correct .web-option-text,
+.byjus-option-btn.correct .byjus-opt-text {
+    color: #a7f3d0 !important;
+}
+
+.web-option-btn.opt-correct .web-option-badge,
+.byjus-option-btn.correct .byjus-opt-letter {
+    background: #4ade80 !important;
+    border-color: #4ade80 !important;
+    color: #050606 !important;
+}
+
+.web-option-btn.opt-wrong,
+.byjus-option-btn.wrong {
+    background: rgba(248, 113, 113, 0.10) !important;
+    border-color: rgba(248, 113, 113, 0.45) !important;
+}
+
+.web-option-btn.opt-wrong .web-option-text,
+.byjus-option-btn.wrong .byjus-opt-text {
+    color: #fecaca !important;
+}
+
+.web-option-btn.opt-wrong .web-option-badge,
+.byjus-option-btn.wrong .byjus-opt-letter {
+    background: #f87171 !important;
+    border-color: #f87171 !important;
+    color: #050606 !important;
+}
+
+.active-exp-content,
+.exp-text,
+.byjus-exp-body,
+.review-exp-content {
+    color: var(--quiz-exp-text, #a8b5ab) !important;
 }
 
 .btn-test-next,
