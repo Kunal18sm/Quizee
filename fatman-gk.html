@@ -109,6 +109,7 @@
                     <button type="button" class="portal-order-btn active" id="fatmanOrderSeq" onclick="window.setFatmanOrder(false)" title="Questions in book sequence">Line-wise</button>
                     <button type="button" class="portal-order-btn" id="fatmanOrderShuf" onclick="window.setFatmanOrder(true)" title="Shuffle questions randomly">Shuffle</button>
                 </div>
+                <button type="button" class="portal-order-toggle is-on" id="fatmanVisualToggle" onclick="window.toggleFatmanVisuals()" title="Show or hide visual images after answering">Visuals: ON</button>
             </div>
 
             <!-- Sets Grid Container -->
@@ -128,6 +129,7 @@
                     <button class="dock-chip" onclick="window.selectFatmanMultiCount(25)">25 Qs</button>
                     <button class="dock-chip active" onclick="window.selectFatmanMultiCount(50)">50 Qs</button>
                     <button class="dock-chip" onclick="window.selectFatmanMultiCount(100)">100 Qs</button>
+                    <button class="dock-chip" onclick="window.selectFatmanMultiCount('full')">Full</button>
                 </div>
                 <button class="btn-start-multi-mixed" id="btnStartFatmanMixed" onclick="window.startFatmanCustomMixed()">
                     Start custom mixed test (50 Qs)

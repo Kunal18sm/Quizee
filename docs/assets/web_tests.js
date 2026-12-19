@@ -26,7 +26,8 @@
         selectedTopics: new Set(),
         expandedTopics: new Set(),
         selectedMultiCount: 50,
-        shuffleQuestions: localStorage.getItem('quizee_order_mode') === 'shuffle'
+        shuffleQuestions: localStorage.getItem('quizee_order_mode') === 'shuffle',
+        visualsEnabled: localStorage.getItem('quizee_visuals_enabled') !== 'false'
     };
 
     let activeTest = {
@@ -480,6 +481,19 @@
             }
         }
     }
+
+    function updatePortalVisualUI() {
+        const btn = document.getElementById('portalVisualToggle');
+        if (!btn) return;
+        btn.classList.toggle('is-on', portalState.visualsEnabled);
+        btn.textContent = portalState.visualsEnabled ? 'Visuals: ON' : 'Visuals: OFF';
+    }
+
+    window.togglePortalVisuals = function () {
+        portalState.visualsEnabled = !portalState.visualsEnabled;
+        localStorage.setItem('quizee_visuals_enabled', portalState.visualsEnabled ? 'true' : 'false');
+        updatePortalVisualUI();
+    };
 
     function updatePortalOrderUI() {
         const seqBtn = document.getElementById('portalOrderSeq');
@@ -1128,6 +1142,7 @@
     }
 
     function prefetchQuestionVisual(q) {
+        if (!portalState.visualsEnabled) return;
         if (!q || !q.id || Object.prototype.hasOwnProperty.call(visualCache, q.id)) return;
         fetchWikipediaVisual(q).catch(() => {});
     }
@@ -1265,6 +1280,11 @@
     async function showQuestionVisual(q) {
         const visualBox = document.getElementById('webVisualBox');
         if (!visualBox || !q) return;
+        if (!portalState.visualsEnabled) {
+            visualBox.style.display = 'none';
+            visualBox.innerHTML = '';
+            return;
+        }
 
         visualBox.style.display = 'block';
         if (Object.prototype.hasOwnProperty.call(visualCache, q.id)) {
@@ -1634,6 +1654,7 @@
         renderLastPracticedBanner();
         renderTopicsGrid();
         updatePortalOrderUI();
+        updatePortalVisualUI();
 
         const searchInput = document.getElementById('portalSearchInput');
         const clearBtn = document.getElementById('portalSearchClear');

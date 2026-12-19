@@ -27,7 +27,8 @@
         selectedSets: new Set(),
         expandedSets: new Set(),
         selectedMultiCount: 50,
-        shuffleQuestions: localStorage.getItem('fatman_order_mode') === 'shuffle'
+        shuffleQuestions: localStorage.getItem('fatman_order_mode') === 'shuffle',
+        visualsEnabled: localStorage.getItem('quizee_visuals_enabled') !== 'false'
     };
 
     let activeTest = {
@@ -54,6 +55,59 @@
 
     function getSubjectMeta(subjKey) {
         return SUBJECT_CONFIG.find(s => s.key === subjKey) || SUBJECT_CONFIG[0];
+    }
+
+    const SUBSET_SIZE = 50;
+    const DRILL_SIZE = 30;
+    const Q_RECORDS_LS_KEY = 'fatman_q_records_v1';
+
+    function loadQuestionRecords() {
+        try {
+            const raw = localStorage.getItem(Q_RECORDS_LS_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveQuestionRecords(records) {
+        try {
+            localStorage.setItem(Q_RECORDS_LS_KEY, JSON.stringify(records));
+        } catch (e) {}
+    }
+
+    function getSetNumberFromQId(qId) {
+        const m = String(qId || '').match(/^fatman_s(\d+)_/i);
+        return m ? parseInt(m[1], 10) : null;
+    }
+
+    function recordQuestionAttempt(q, isCorrect) {
+        if (!q || !q.id) return;
+        const setNum = activeTest.setNumber || getSetNumberFromQId(q.id);
+        if (!setNum) return;
+        const records = loadQuestionRecords();
+        const k = String(setNum);
+        if (!records[k]) records[k] = { done: [], wrong: [] };
+
+        if (!records[k].done.includes(q.id)) {
+            records[k].done.push(q.id);
+        }
+        const wrongIdx = records[k].wrong.indexOf(q.id);
+        if (!isCorrect && wrongIdx === -1) {
+            records[k].wrong.push(q.id);
+        } else if (isCorrect && wrongIdx !== -1) {
+            records[k].wrong.splice(wrongIdx, 1);
+        }
+        saveQuestionRecords(records);
+    }
+
+    function getSetRecordSets(setNumber) {
+        const records = loadQuestionRecords();
+        const rec = records[String(setNumber)] || { done: [], wrong: [] };
+        return {
+            doneSet: new Set(rec.done || []),
+            wrongSet: new Set(rec.wrong || [])
+        };
     }
 
     function getSetProgress(setNumber, totalQuestions) {
@@ -92,6 +146,7 @@
         renderTopicsGrid();
         setupEventListeners();
         updateOrderToggleUI();
+        updateVisualToggleUI();
     }
 
     function renderLastPracticedBanner() {
@@ -220,6 +275,7 @@
             const qList = s.questions || [];
             const totalQs = qList.length;
             const prog = getSetProgress(s.setNumber, totalQs);
+            const { doneSet, wrongSet } = getSetRecordSets(s.setNumber);
             const subMeta = getSubjectMeta(s.subject);
             const isChecked = portalState.selectedSets.has(s.setNumber);
             const isExp = portalState.expandedSets.has(s.setNumber);
@@ -230,39 +286,63 @@
                 ? window.getQuizeeTopicVisual(topicsList[0] || s.subject, subMeta.iconKey, idx)
                 : { icon: subMeta.icon, style: '' };
 
-            let completionPillClass = 'completion-unattempted';
-            let completionPillText = '0/1 Done';
-            if (prog.isCompleted) {
-                completionPillClass = prog.accuracy >= 80 ? 'completion-mastered' : 'completion-good';
-                completionPillText = `${prog.accuracy}% Done`;
-            }
-            const progressPct = prog.isCompleted ? 100 : 0;
+            const doneInSet = qList.filter(q => doneSet.has(q.id)).length;
+            const leftInSet = Math.max(0, totalQs - doneInSet);
+            const progressPct = totalQs > 0 ? Math.round((doneInSet / totalQs) * 100) : 0;
 
-            const isUnder50 = totalQs <= 50;
-            const wrongBtnHtml = (prog.mistakes && prog.mistakes.length > 0)
-                ? `<button type="button" class="btn-set-wrong" data-action="setWrong" data-setnum="${s.setNumber}">Wrong (${prog.mistakes.length})</button>`
-                : '';
+            let completionPillClass = 'completion-unattempted';
+            let completionPillText = `${doneInSet}/${totalQs} Done`;
+            if (doneInSet > 0 && doneInSet === totalQs) {
+                completionPillClass = (prog.isCompleted && prog.accuracy >= 80) ? 'completion-mastered' : 'completion-good';
+                completionPillText = `${totalQs}/${totalQs} Done ✓`;
+            } else if (doneInSet > 0) {
+                completionPillClass = 'completion-good';
+            }
+
+            // Build 50-question subsets inside this Set
+            const subsets = [];
+            for (let start = 0; start < totalQs; start += SUBSET_SIZE) {
+                subsets.push({
+                    subIndex: subsets.length,
+                    start,
+                    end: Math.min(start + SUBSET_SIZE, totalQs),
+                    qs: qList.slice(start, start + SUBSET_SIZE)
+                });
+            }
+
+            const subsetsHtml = subsets.map(sub => {
+                const subTotal = sub.qs.length;
+                const subDone = sub.qs.filter(q => doneSet.has(q.id)).length;
+                const subLeft = subTotal - subDone;
+                const subWrong = sub.qs.filter(q => wrongSet.has(q.id)).length;
+                const isSubCompleted = subTotal > 0 && subDone === subTotal;
+
+                return `
+                    <div class="web-set-card ${isSubCompleted ? 'set-completed' : ''}">
+                        <div class="set-card-left">
+                            <div class="set-card-header-line">
+                                <span class="set-card-title">Subset ${sub.subIndex + 1}</span>
+                                <span class="set-range-tag">(Q ${sub.start + 1}–${sub.end})</span>
+                            </div>
+                            <span class="set-badge-done ${isSubCompleted ? 'badge-mastered' : (subDone > 0 ? 'badge-passed' : '')}" style="${subDone === 0 ? 'background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:var(--card-border);' : ''}">
+                                ${subDone}/${subTotal} Done · ${subLeft} Left
+                            </span>
+                        </div>
+                        <div class="set-card-actions">
+                            ${subWrong > 0 ? `<button type="button" class="btn-set-wrong" data-action="subWrong" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Wrong (${subWrong})</button>` : ''}
+                            ${subLeft > 0 && subDone > 0 ? `<button type="button" class="btn-set-50" data-action="subLeft" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Left (${subLeft})</button>` : ''}
+                            ${subTotal > DRILL_SIZE ? `<button type="button" class="btn-set-50" data-action="subDrill30" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">${DRILL_SIZE} Qs Drill</button>` : ''}
+                            <button type="button" class="btn-set-full" data-action="subFull" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Full (${subTotal})</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
 
             const expandedHtml = `
                 <div class="fatman-set-topics-line">
                     <b>Topics (p.${s.bookPages}):</b> ${escapeHtml(topicsList.join(' · '))}
                 </div>
-                <div class="web-set-card ${prog.isCompleted ? 'set-completed' : ''}">
-                    <div class="set-card-left">
-                        <div class="set-card-header-line">
-                            <span class="set-card-title">Set ${s.setNumber}</span>
-                            <span class="set-range-tag">(Pages ${s.bookPages})</span>
-                        </div>
-                        ${prog.statusBadge ? `<span class="set-badge-done badge-${prog.accuracy >= 80 ? 'mastered' : (prog.accuracy >= 50 ? 'passed' : 'retry')}">${prog.statusBadge}</span>` : ''}
-                    </div>
-                    <div class="set-card-actions">
-                        ${wrongBtnHtml}
-                        ${!isUnder50 ? `<button type="button" class="btn-set-50" data-action="set50" data-setnum="${s.setNumber}">50 Qs Drill</button>` : ''}
-                        <button type="button" class="btn-set-full" data-action="setFull" data-setnum="${s.setNumber}">
-                            ${isUnder50 ? `Start (${totalQs})` : `Full (${totalQs})`}
-                        </button>
-                    </div>
-                </div>
+                ${subsetsHtml}
             `;
 
             return `
@@ -272,7 +352,7 @@
                         <span class="card-icon-badge topic-sub-icon" style="${topicVis.style}" aria-hidden="true">${topicVis.icon}</span>
                         <div class="topic-main-info">
                             <div class="topic-card-title">${escapeHtml(cardTitle)}</div>
-                            <div class="topic-card-meta">Pages ${s.bookPages} (${s.pageCount} pgs) · ${totalQs} Questions</div>
+                            <div class="topic-card-meta">Pages ${s.bookPages} (${s.pageCount} pgs) · ${totalQs} Qs · ${subsets.length} Subsets</div>
                         </div>
                         <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
                     </div>
@@ -283,10 +363,10 @@
 
                     <div class="topic-card-actions">
                         <button type="button" class="btn-toggle-sets" data-action="toggleSets" data-setnum="${s.setNumber}">
-                            <span>${isExp ? 'Hide Details ▲' : 'View Set & Topics ▼'}</span>
+                            <span>${isExp ? 'Hide Subsets ▲' : `Subsets (${subsets.length}) ▼`}</span>
                         </button>
-                        <button type="button" class="btn-topic-drill" data-action="setFull" data-setnum="${s.setNumber}">
-                            Start (${totalQs} Qs)
+                        <button type="button" class="btn-topic-drill" data-action="set30" data-setnum="${s.setNumber}">
+                            ${DRILL_SIZE} Qs Drill
                         </button>
                     </div>
 
@@ -322,12 +402,19 @@
                 if (isExp) {
                     portalState.expandedSets.delete(num);
                     box.style.display = 'none';
-                    btn.innerHTML = '<span>View Set & Topics ▼</span>';
+                    btn.innerHTML = '<span>Subsets ▼</span>';
                 } else {
                     portalState.expandedSets.add(num);
                     box.style.display = 'flex';
-                    btn.innerHTML = '<span>Hide Details ▲</span>';
+                    btn.innerHTML = '<span>Hide Subsets ▲</span>';
                 }
+            });
+        });
+
+        grid.querySelectorAll('[data-action="set30"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                startFatmanSet(num, true);
             });
         });
 
@@ -338,17 +425,42 @@
             });
         });
 
-        grid.querySelectorAll('[data-action="set50"]').forEach(btn => {
+        grid.querySelectorAll('[data-action="setLeft"]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const num = parseInt(btn.getAttribute('data-setnum'), 10);
-                startFatmanSet(num, true);
+                startFatmanRemaining(num);
             });
         });
 
-        grid.querySelectorAll('[data-action="setWrong"]').forEach(btn => {
+        grid.querySelectorAll('[data-action="subFull"]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const num = parseInt(btn.getAttribute('data-setnum'), 10);
-                startFatmanWrongDrill(num);
+                const subIdx = parseInt(btn.getAttribute('data-subidx'), 10);
+                startFatmanSubset(num, subIdx, 'full');
+            });
+        });
+
+        grid.querySelectorAll('[data-action="subDrill30"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                const subIdx = parseInt(btn.getAttribute('data-subidx'), 10);
+                startFatmanSubset(num, subIdx, 'drill30');
+            });
+        });
+
+        grid.querySelectorAll('[data-action="subLeft"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                const subIdx = parseInt(btn.getAttribute('data-subidx'), 10);
+                startFatmanSubset(num, subIdx, 'left');
+            });
+        });
+
+        grid.querySelectorAll('[data-action="subWrong"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                const subIdx = parseInt(btn.getAttribute('data-subidx'), 10);
+                startFatmanSubset(num, subIdx, 'wrong');
             });
         });
     }
@@ -365,8 +477,10 @@
             });
             document.getElementById('fatmanDockSelectedText').textContent =
                 `Selected: ${portalState.selectedSets.size} Sets (${totalPool.toLocaleString()} Qs)`;
-            document.getElementById('btnStartFatmanMixed').textContent =
-                `Start custom mixed test (${portalState.selectedMultiCount} Qs)`;
+            const btnLabel = portalState.selectedMultiCount === 'full'
+                ? `Start custom mixed test (Full · ${totalPool} Qs)`
+                : `Start custom mixed test (${Math.min(portalState.selectedMultiCount, totalPool)} Qs)`;
+            document.getElementById('btnStartFatmanMixed').textContent = btnLabel;
             dock.style.display = 'block';
         } else {
             dock.style.display = 'none';
@@ -381,6 +495,19 @@
         }
         return copy;
     }
+
+    function updateVisualToggleUI() {
+        const btn = document.getElementById('fatmanVisualToggle');
+        if (!btn) return;
+        btn.classList.toggle('is-on', portalState.visualsEnabled);
+        btn.textContent = portalState.visualsEnabled ? 'Visuals: ON' : 'Visuals: OFF';
+    }
+
+    window.toggleFatmanVisuals = function () {
+        portalState.visualsEnabled = !portalState.visualsEnabled;
+        localStorage.setItem('quizee_visuals_enabled', portalState.visualsEnabled ? 'true' : 'false');
+        updateVisualToggleUI();
+    };
 
     function updateOrderToggleUI() {
         const seqBtn = document.getElementById('fatmanOrderSeq');
@@ -399,18 +526,69 @@
         window.setFatmanOrder(!portalState.shuffleQuestions);
     };
 
-    function startFatmanSet(setNumber, isDrill50) {
+    function startFatmanSet(setNumber, isDrill30) {
         const s = allSets.find(x => x.setNumber === setNumber);
         if (!s || !s.questions || s.questions.length === 0) return;
 
         const ordered = portalState.shuffleQuestions ? shuffleArray(s.questions) : s.questions.slice();
-        const qs = isDrill50 ? ordered.slice(0, 50) : ordered;
+        const qs = isDrill30 ? ordered.slice(0, DRILL_SIZE) : ordered;
         const title = `Set ${String(s.setNumber).padStart(2, '0')} · ${s.subject}`;
-        const subtitle = isDrill50
-            ? `Pages ${s.bookPages} · 50 Qs Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`
+        const subtitle = isDrill30
+            ? `Pages ${s.bookPages} · ${DRILL_SIZE} Qs Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`
             : `Pages ${s.bookPages} · Complete ${qs.length} Qs (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
 
-        launchWebTest(qs, title, subtitle, `fatman_set_${s.setNumber}`, s.setNumber, !isDrill50);
+        launchWebTest(qs, title, subtitle, `fatman_set_${s.setNumber}`, s.setNumber, !isDrill30);
+    }
+
+    function startFatmanRemaining(setNumber) {
+        const s = allSets.find(x => x.setNumber === setNumber);
+        if (!s || !s.questions || s.questions.length === 0) return;
+        const { doneSet } = getSetRecordSets(setNumber);
+        const remaining = s.questions.filter(q => !doneSet.has(q.id));
+        const qs = remaining.length > 0 ? remaining : s.questions.slice();
+        const ordered = portalState.shuffleQuestions ? shuffleArray(qs) : qs;
+        launchWebTest(
+            ordered,
+            `Set ${String(s.setNumber).padStart(2, '0')} · Remaining`,
+            `${ordered.length} Unattempted Qs (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`,
+            `fatman_set_${s.setNumber}`,
+            s.setNumber,
+            false
+        );
+    }
+
+    function startFatmanSubset(setNumber, subIndex, mode) {
+        const s = allSets.find(x => x.setNumber === setNumber);
+        if (!s || !s.questions || s.questions.length === 0) return;
+        const start = subIndex * SUBSET_SIZE;
+        const subQs = s.questions.slice(start, start + SUBSET_SIZE);
+        if (subQs.length === 0) return;
+
+        const { doneSet, wrongSet } = getSetRecordSets(setNumber);
+        let picked = [];
+        let modeLabel = '';
+
+        if (mode === 'drill30') {
+            const ordered = portalState.shuffleQuestions ? shuffleArray(subQs) : subQs.slice();
+            picked = ordered.slice(0, DRILL_SIZE);
+            modeLabel = `${DRILL_SIZE} Qs Drill`;
+        } else if (mode === 'left') {
+            const unattempted = subQs.filter(q => !doneSet.has(q.id));
+            picked = portalState.shuffleQuestions ? shuffleArray(unattempted) : unattempted;
+            modeLabel = `${picked.length} Remaining Qs`;
+        } else if (mode === 'wrong') {
+            const wrongs = subQs.filter(q => wrongSet.has(q.id));
+            picked = portalState.shuffleQuestions ? shuffleArray(wrongs) : wrongs;
+            modeLabel = `Wrong Drill (${picked.length} Qs)`;
+        } else {
+            picked = portalState.shuffleQuestions ? shuffleArray(subQs) : subQs.slice();
+            modeLabel = `Full Subset (${picked.length} Qs)`;
+        }
+
+        if (picked.length === 0) return;
+        const title = `Set ${String(s.setNumber).padStart(2, '0')} · Subset ${subIndex + 1}`;
+        const subtitle = `Q ${start + 1}–${start + subQs.length} · ${modeLabel} (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
+        launchWebTest(picked, title, subtitle, `fatman_set_${s.setNumber}`, s.setNumber, mode === 'full' || mode === 'left');
     }
 
     function startFatmanWrongDrill(setNumber) {
@@ -440,7 +618,9 @@
             if (s && s.questions) pool.push(...s.questions);
         });
         if (pool.length === 0) return;
-        const count = Math.min(portalState.selectedMultiCount, pool.length);
+        const count = portalState.selectedMultiCount === 'full'
+            ? pool.length
+            : Math.min(portalState.selectedMultiCount, pool.length);
         const picked = (portalState.shuffleQuestions ? shuffleArray(pool) : pool).slice(0, count);
         launchWebTest(
             picked,
@@ -460,10 +640,11 @@
     window.selectFatmanMultiCount = function (count) {
         portalState.selectedMultiCount = count;
         document.querySelectorAll('#fatmanMultiDock .dock-chip').forEach(c => {
-            c.classList.toggle('active', parseInt(c.textContent, 10) === count);
+            const txt = c.textContent.trim().toLowerCase();
+            const isMatch = count === 'full' ? txt === 'full' : parseInt(txt, 10) === count;
+            c.classList.toggle('active', isMatch);
         });
-        const btn = document.getElementById('btnStartFatmanMixed');
-        if (btn) btn.textContent = `Start custom mixed test (${count} Qs)`;
+        updateMultiDockUI();
     };
 
     function launchWebTest(questions, title, subtitle, setKey, setNumber, isFullSetMode) {
@@ -481,6 +662,7 @@
             isHindiMode: false,
             allHindiMode: false,
             usedImageUrls: new Set(),
+            recordAttempts: !!isFullSetMode,
             reviewItems: [],
             timerSeconds: 0,
             timerInterval: null
@@ -627,6 +809,10 @@
             }
         }
 
+        if (activeTest.recordAttempts) {
+            recordQuestionAttempt(currentQ, isCorrect);
+        }
+
         activeTest.reviewItems.push({
             qNum: activeTest.currentIndex + 1,
             qIndex: activeTest.currentIndex,
@@ -657,6 +843,10 @@
             correctBtn.classList.add('opt-correct');
             const icon = correctBtn.querySelector('.web-option-feedback-icon');
             if (icon) icon.textContent = '✓';
+        }
+
+        if (activeTest.recordAttempts) {
+            recordQuestionAttempt(currentQ, isCorrect);
         }
 
         activeTest.reviewItems.push({
@@ -831,6 +1021,7 @@
     }
 
     function prefetchQuestionVisual(q) {
+        if (!portalState.visualsEnabled) return;
         if (!q || !q.id || Object.prototype.hasOwnProperty.call(visualCache, q.id)) return;
         fetchWikipediaVisual(q).catch(() => {});
     }
@@ -969,6 +1160,11 @@
     async function showQuestionVisual(q) {
         const visualBox = document.getElementById('fatmanVisualBox');
         if (!visualBox || !q) return;
+        if (!portalState.visualsEnabled) {
+            visualBox.style.display = 'none';
+            visualBox.innerHTML = '';
+            return;
+        }
 
         visualBox.style.display = 'block';
         if (Object.prototype.hasOwnProperty.call(visualCache, q.id)) {
@@ -1203,11 +1399,9 @@
             await ensureQuestionTranslated(currentQ, activeTest.currentIndex, false);
         } else {
             renderQuestionTextAndOptions(currentQ);
-        prefetchQuestionVisual(currentQ);
             const expBox = document.getElementById('webQuestionExplanation');
             if (expBox && expBox.style.display !== 'none') {
                 showQuestionExplanation(currentQ);
-        showQuestionVisual(currentQ);
             }
         }
     };
@@ -1228,11 +1422,9 @@
             }
         } else {
             renderQuestionTextAndOptions(currentQ);
-        prefetchQuestionVisual(currentQ);
             const expBox = document.getElementById('webQuestionExplanation');
             if (expBox && expBox.style.display !== 'none') {
                 showQuestionExplanation(currentQ);
-        showQuestionVisual(currentQ);
             }
         }
     };
@@ -1253,6 +1445,7 @@
         const modal = document.getElementById('webTestModal');
         if (modal) modal.classList.remove('active');
         document.body.style.overflow = '';
+        renderTopicsGrid();
     };
 
     window.toggleResultsReview = function () {
