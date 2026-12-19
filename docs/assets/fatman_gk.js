@@ -530,11 +530,11 @@
         const s = allSets.find(x => x.setNumber === setNumber);
         if (!s || !s.questions || s.questions.length === 0) return;
 
-        const ordered = portalState.shuffleQuestions ? shuffleArray(s.questions) : s.questions.slice();
+        const ordered = (isDrill30 || portalState.shuffleQuestions) ? shuffleArray(s.questions) : s.questions.slice();
         const qs = isDrill30 ? ordered.slice(0, DRILL_SIZE) : ordered;
         const title = `Set ${String(s.setNumber).padStart(2, '0')} · ${s.subject}`;
         const subtitle = isDrill30
-            ? `Pages ${s.bookPages} · ${DRILL_SIZE} Qs Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`
+            ? `Pages ${s.bookPages} · ${DRILL_SIZE} Qs Drill (Random)`
             : `Pages ${s.bookPages} · Complete ${qs.length} Qs (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
 
         launchWebTest(qs, title, subtitle, `fatman_set_${s.setNumber}`, s.setNumber, !isDrill30);
@@ -569,25 +569,24 @@
         let modeLabel = '';
 
         if (mode === 'drill30') {
-            const ordered = portalState.shuffleQuestions ? shuffleArray(subQs) : subQs.slice();
-            picked = ordered.slice(0, DRILL_SIZE);
-            modeLabel = `${DRILL_SIZE} Qs Drill`;
+            picked = shuffleArray(subQs).slice(0, DRILL_SIZE);
+            modeLabel = `${DRILL_SIZE} Qs Drill (Random)`;
         } else if (mode === 'left') {
             const unattempted = subQs.filter(q => !doneSet.has(q.id));
             picked = portalState.shuffleQuestions ? shuffleArray(unattempted) : unattempted;
-            modeLabel = `${picked.length} Remaining Qs`;
+            modeLabel = `${picked.length} Remaining Qs (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
         } else if (mode === 'wrong') {
             const wrongs = subQs.filter(q => wrongSet.has(q.id));
             picked = portalState.shuffleQuestions ? shuffleArray(wrongs) : wrongs;
             modeLabel = `Wrong Drill (${picked.length} Qs)`;
         } else {
             picked = portalState.shuffleQuestions ? shuffleArray(subQs) : subQs.slice();
-            modeLabel = `Full Subset (${picked.length} Qs)`;
+            modeLabel = `Full Subset (${picked.length} Qs · ${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
         }
 
         if (picked.length === 0) return;
         const title = `Set ${String(s.setNumber).padStart(2, '0')} · Subset ${subIndex + 1}`;
-        const subtitle = `Q ${start + 1}–${start + subQs.length} · ${modeLabel} (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
+        const subtitle = `Q ${start + 1}–${start + subQs.length} · ${modeLabel}`;
         launchWebTest(picked, title, subtitle, `fatman_set_${s.setNumber}`, s.setNumber, mode === 'full' || mode === 'left');
     }
 

@@ -467,13 +467,13 @@
                     if (s.setKey === setKey) {
                         let qs;
                         if (is50Count) {
-                            const ordered = portalState.shuffleQuestions ? [...s.questions].sort(() => 0.5 - Math.random()) : s.questions.slice();
-                            qs = ordered.slice(0, Math.min(50, ordered.length));
+                            const shuffled = [...s.questions].sort(() => 0.5 - Math.random());
+                            qs = shuffled.slice(0, Math.min(50, shuffled.length));
                         } else {
                             qs = portalState.shuffleQuestions ? [...s.questions].sort(() => 0.5 - Math.random()) : s.questions.slice();
                         }
                         const title = `${t.displayName} • Set ${s.setNumber}`;
-                        const subtitle = is50Count ? `50 Questions Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})` : `${s.totalQuestions} Questions Set`;
+                        const subtitle = is50Count ? `50 Questions Drill (Random)` : `${s.totalQuestions} Questions Set`;
                         launchWebTest(qs, title, subtitle, s.setKey);
                         return;
                     }
@@ -515,10 +515,10 @@
     function startTopicTest(topicId) {
         const t = findTopicById(topicId);
         if (!t) return;
-        const ordered = portalState.shuffleQuestions ? [...t.questions].sort(() => 0.5 - Math.random()) : t.questions.slice();
-        const count = Math.min(50, ordered.length);
-        const selected = ordered.slice(0, count);
-        launchWebTest(selected, `${t.displayName} • Rapid Drill`, `50 Questions Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`, null);
+        const shuffled = [...t.questions].sort(() => 0.5 - Math.random());
+        const count = Math.min(50, shuffled.length);
+        const selected = shuffled.slice(0, count);
+        launchWebTest(selected, `${t.displayName} • Rapid Drill`, `50 Questions Drill (Random)`, null);
     }
 
     function startCustomMixedTest() {
