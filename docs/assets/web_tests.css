@@ -632,20 +632,15 @@
 
 .web-set-card {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding: 10px 12px;
     background: var(--bg-deep);
     border: 1px solid var(--card-border);
     border-radius: 8px;
-    gap: 10px;
+    gap: 8px 10px;
     transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
-}
-@media (max-width: 440px) {
-    .web-set-card {
-        flex-wrap: wrap;
-        gap: 8px;
-    }
 }
 .web-set-card:hover {
     border-color: var(--card-border-strong);
@@ -656,15 +651,15 @@
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    gap: 3px;
-    min-width: 0;
-    flex: 1;
+    gap: 4px;
+    min-width: 135px;
+    flex: 1 1 135px;
 }
 .set-card-header-line {
     display: flex;
     align-items: center;
-    gap: 6px;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    gap: 4px 6px;
 }
 .set-card-title {
     font-size: 13px;
@@ -712,8 +707,11 @@
 .set-card-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 6px;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    max-width: 100%;
 }
 .btn-set-50 {
     background: var(--bg-raised);
