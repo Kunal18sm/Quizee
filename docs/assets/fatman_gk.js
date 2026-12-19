@@ -26,7 +26,8 @@
         searchQuery: '',
         selectedSets: new Set(),
         expandedSets: new Set(),
-        selectedMultiCount: 50
+        selectedMultiCount: 50,
+        shuffleQuestions: localStorage.getItem('fatman_order_mode') === 'shuffle'
     };
 
     let activeTest = {
@@ -41,6 +42,7 @@
         score: 0,
         isAnswerLocked: false,
         isHindiMode: false,
+        allHindiMode: false,
         reviewItems: [],
         timerSeconds: 0,
         timerInterval: null
@@ -87,6 +89,7 @@
         renderSubjectTabs();
         renderTopicsGrid();
         setupEventListeners();
+        updateOrderToggleUI();
     }
 
     function renderLastPracticedBanner() {
@@ -377,15 +380,33 @@
         return copy;
     }
 
+    function updateOrderToggleUI() {
+        const seqBtn = document.getElementById('fatmanOrderSeq');
+        const shufBtn = document.getElementById('fatmanOrderShuf');
+        if (seqBtn) seqBtn.classList.toggle('active', !portalState.shuffleQuestions);
+        if (shufBtn) shufBtn.classList.toggle('active', portalState.shuffleQuestions);
+    }
+
+    window.setFatmanOrder = function (shouldShuffle) {
+        portalState.shuffleQuestions = !!shouldShuffle;
+        localStorage.setItem('fatman_order_mode', portalState.shuffleQuestions ? 'shuffle' : 'sequence');
+        updateOrderToggleUI();
+    };
+
+    window.toggleFatmanOrder = function () {
+        window.setFatmanOrder(!portalState.shuffleQuestions);
+    };
+
     function startFatmanSet(setNumber, isDrill50) {
         const s = allSets.find(x => x.setNumber === setNumber);
         if (!s || !s.questions || s.questions.length === 0) return;
 
-        const qs = isDrill50 ? shuffleArray(s.questions).slice(0, 50) : s.questions.slice();
+        const ordered = portalState.shuffleQuestions ? shuffleArray(s.questions) : s.questions.slice();
+        const qs = isDrill50 ? ordered.slice(0, 50) : ordered;
         const title = `Set ${String(s.setNumber).padStart(2, '0')} · ${s.subject}`;
         const subtitle = isDrill50
-            ? `Pages ${s.bookPages} · 50 Qs Drill`
-            : `Pages ${s.bookPages} · Complete ${qs.length} Qs`;
+            ? `Pages ${s.bookPages} · 50 Qs Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`
+            : `Pages ${s.bookPages} · Complete ${qs.length} Qs (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`;
 
         launchWebTest(qs, title, subtitle, `fatman_set_${s.setNumber}`, s.setNumber, !isDrill50);
     }
@@ -418,7 +439,7 @@
         });
         if (pool.length === 0) return;
         const count = Math.min(portalState.selectedMultiCount, pool.length);
-        const picked = shuffleArray(pool).slice(0, count);
+        const picked = (portalState.shuffleQuestions ? shuffleArray(pool) : pool).slice(0, count);
         launchWebTest(
             picked,
             `Fatman GK Mixed (${count} Qs)`,
@@ -456,6 +477,7 @@
             score: 0,
             isAnswerLocked: false,
             isHindiMode: false,
+            allHindiMode: false,
             reviewItems: [],
             timerSeconds: 0,
             timerInterval: null
@@ -475,6 +497,10 @@
         if (langBtn) {
             langBtn.classList.remove('active-hindi');
             langBtn.textContent = 'अ / A Hindi';
+        }
+        const allHindiBtn = document.getElementById('btnTestAllHindi');
+        if (allHindiBtn) {
+            allHindiBtn.classList.remove('active-hindi');
         }
 
         clearInterval(activeTest.timerInterval);
@@ -516,6 +542,14 @@
         }
 
         renderQuestionTextAndOptions(currentQ);
+
+        if (activeTest.isHindiMode || activeTest.allHindiMode) {
+            ensureQuestionTranslated(currentQ, idx);
+            const nextQ = activeTest.questions[idx + 1];
+            if (nextQ && !translationCache[nextQ.id]) {
+                ensureQuestionTranslated(nextQ, idx + 1, true);
+            }
+        }
     }
 
     function renderQuestionTextAndOptions(currentQ) {
@@ -797,34 +831,86 @@
         return text;
     }
 
-    window.toggleTestLanguage = async function () {
-        activeTest.isHindiMode = !activeTest.isHindiMode;
+    function syncHindiButtonsUI() {
         const btn = document.getElementById('btnTestTranslate');
         if (btn) {
             btn.classList.toggle('active-hindi', activeTest.isHindiMode);
             btn.textContent = activeTest.isHindiMode ? 'A / अ English' : 'अ / A Hindi';
         }
+        const allBtn = document.getElementById('btnTestAllHindi');
+        if (allBtn) {
+            allBtn.classList.toggle('active-hindi', activeTest.allHindiMode);
+        }
+    }
+
+    async function ensureQuestionTranslated(q, targetIndex, isPrefetch) {
+        if (!q) return;
+        if (!translationCache[q.id]) {
+            const btn = document.getElementById('btnTestTranslate');
+            try {
+                if (!isPrefetch && btn && activeTest.currentIndex === targetIndex) {
+                    btn.textContent = 'Translating...';
+                }
+                const [trQ, trOpts, trExp] = await Promise.all([
+                    fetchGoogleTranslate(q.question),
+                    Promise.all((q.options || []).map(o => fetchGoogleTranslate(o))),
+                    q.explanation ? fetchGoogleTranslate(q.explanation) : Promise.resolve('')
+                ]);
+                translationCache[q.id] = { question: trQ, options: trOpts, explanation: trExp };
+            } catch (e) {}
+        }
+
+        if (!isPrefetch && activeTest.isOpen && activeTest.currentIndex === targetIndex && (activeTest.isHindiMode || activeTest.allHindiMode)) {
+            syncHindiButtonsUI();
+            renderQuestionTextAndOptions(q);
+            const expBox = document.getElementById('webQuestionExplanation');
+            if (expBox && expBox.style.display !== 'none') {
+                showQuestionExplanation(q);
+            }
+        }
+    }
+
+    window.toggleTestLanguage = async function () {
+        activeTest.isHindiMode = !activeTest.isHindiMode;
+        if (!activeTest.isHindiMode) {
+            activeTest.allHindiMode = false;
+        }
+        syncHindiButtonsUI();
 
         const currentQ = activeTest.questions[activeTest.currentIndex];
         if (!currentQ) return;
 
-        if (activeTest.isHindiMode && !translationCache[currentQ.id]) {
-            try {
-                if (btn) btn.textContent = 'Translating...';
-                const [trQ, trOpts, trExp] = await Promise.all([
-                    fetchGoogleTranslate(currentQ.question),
-                    Promise.all(currentQ.options.map(o => fetchGoogleTranslate(o))),
-                    currentQ.explanation ? fetchGoogleTranslate(currentQ.explanation) : Promise.resolve('')
-                ]);
-                translationCache[currentQ.id] = { question: trQ, options: trOpts, explanation: trExp };
-            } catch (e) {}
-            if (btn) btn.textContent = 'A / अ English';
+        if (activeTest.isHindiMode) {
+            await ensureQuestionTranslated(currentQ, activeTest.currentIndex, false);
+        } else {
+            renderQuestionTextAndOptions(currentQ);
+            const expBox = document.getElementById('webQuestionExplanation');
+            if (expBox && expBox.style.display !== 'none') {
+                showQuestionExplanation(currentQ);
+            }
         }
+    };
 
-        renderQuestionTextAndOptions(currentQ);
-        const expBox = document.getElementById('webQuestionExplanation');
-        if (expBox && expBox.style.display !== 'none') {
-            showQuestionExplanation(currentQ);
+    window.toggleAllHindiMode = async function () {
+        activeTest.allHindiMode = !activeTest.allHindiMode;
+        activeTest.isHindiMode = activeTest.allHindiMode;
+        syncHindiButtonsUI();
+
+        const currentQ = activeTest.questions[activeTest.currentIndex];
+        if (!currentQ) return;
+
+        if (activeTest.allHindiMode) {
+            await ensureQuestionTranslated(currentQ, activeTest.currentIndex, false);
+            const nextQ = activeTest.questions[activeTest.currentIndex + 1];
+            if (nextQ && !translationCache[nextQ.id]) {
+                ensureQuestionTranslated(nextQ, activeTest.currentIndex + 1, true);
+            }
+        } else {
+            renderQuestionTextAndOptions(currentQ);
+            const expBox = document.getElementById('webQuestionExplanation');
+            if (expBox && expBox.style.display !== 'none') {
+                showQuestionExplanation(currentQ);
+            }
         }
     };
 

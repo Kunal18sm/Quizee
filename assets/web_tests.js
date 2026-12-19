@@ -25,7 +25,8 @@
         searchQuery: '',
         selectedTopics: new Set(),
         expandedTopics: new Set(),
-        selectedMultiCount: 50
+        selectedMultiCount: 50,
+        shuffleQuestions: localStorage.getItem('quizee_order_mode') === 'shuffle'
     };
 
     let activeTest = {
@@ -38,6 +39,7 @@
         score: 0,
         isAnswerLocked: false,
         isHindiMode: false,
+        allHindiMode: false,
         reviewItems: [],
         timerSeconds: 0,
         timerInterval: null
@@ -462,13 +464,13 @@
                     if (s.setKey === setKey) {
                         let qs;
                         if (is50Count) {
-                            const shuffled = [...s.questions].sort(() => 0.5 - Math.random());
-                            qs = shuffled.slice(0, Math.min(50, shuffled.length));
+                            const ordered = portalState.shuffleQuestions ? [...s.questions].sort(() => 0.5 - Math.random()) : s.questions.slice();
+                            qs = ordered.slice(0, Math.min(50, ordered.length));
                         } else {
-                            qs = s.questions;
+                            qs = portalState.shuffleQuestions ? [...s.questions].sort(() => 0.5 - Math.random()) : s.questions.slice();
                         }
                         const title = `${t.displayName} • Set ${s.setNumber}`;
-                        const subtitle = is50Count ? `50 Questions Drill (Randomized)` : `${s.totalQuestions} Questions Set`;
+                        const subtitle = is50Count ? `50 Questions Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})` : `${s.totalQuestions} Questions Set`;
                         launchWebTest(qs, title, subtitle, s.setKey);
                         return;
                     }
@@ -477,13 +479,30 @@
         }
     }
 
+    function updatePortalOrderUI() {
+        const seqBtn = document.getElementById('portalOrderSeq');
+        const shufBtn = document.getElementById('portalOrderShuf');
+        if (seqBtn) seqBtn.classList.toggle('active', !portalState.shuffleQuestions);
+        if (shufBtn) shufBtn.classList.toggle('active', portalState.shuffleQuestions);
+    }
+
+    window.setPortalOrder = function (shouldShuffle) {
+        portalState.shuffleQuestions = !!shouldShuffle;
+        localStorage.setItem('quizee_order_mode', portalState.shuffleQuestions ? 'shuffle' : 'sequence');
+        updatePortalOrderUI();
+    };
+
+    window.togglePortalOrder = function () {
+        window.setPortalOrder(!portalState.shuffleQuestions);
+    };
+
     function startTopicTest(topicId) {
         const t = findTopicById(topicId);
         if (!t) return;
-        const shuffled = [...t.questions].sort(() => 0.5 - Math.random());
-        const count = Math.min(50, shuffled.length);
-        const selected = shuffled.slice(0, count);
-        launchWebTest(selected, `${t.displayName} • Rapid Drill`, `50 Questions Drill`, null);
+        const ordered = portalState.shuffleQuestions ? [...t.questions].sort(() => 0.5 - Math.random()) : t.questions.slice();
+        const count = Math.min(50, ordered.length);
+        const selected = ordered.slice(0, count);
+        launchWebTest(selected, `${t.displayName} • Rapid Drill`, `50 Questions Drill (${portalState.shuffleQuestions ? 'Shuffled' : 'Line-wise'})`, null);
     }
 
     function startCustomMixedTest() {
@@ -496,9 +515,9 @@
         });
 
         if (combined.length === 0) return;
-        const shuffled = [...combined].sort(() => 0.5 - Math.random());
-        const count = Math.min(portalState.selectedMultiCount, shuffled.length);
-        const selected = shuffled.slice(0, count);
+        const ordered = portalState.shuffleQuestions ? [...combined].sort(() => 0.5 - Math.random()) : combined;
+        const count = Math.min(portalState.selectedMultiCount, ordered.length);
+        const selected = ordered.slice(0, count);
 
         launchWebTest(
             selected,
@@ -617,6 +636,7 @@
         activeTest.score = 0;
         activeTest.isAnswerLocked = false;
         activeTest.isHindiMode = false;
+        activeTest.allHindiMode = false;
         activeTest.reviewItems = [];
         activeTest.timerSeconds = 0;
 
@@ -638,6 +658,8 @@
         document.getElementById('webTestHeaderTitle').textContent = title;
         document.getElementById('btnTestTranslate').classList.remove('active-hindi');
         document.getElementById('btnTestTranslate').textContent = 'अ / A Hindi';
+        const allHindiBtn = document.getElementById('btnTestAllHindi');
+        if (allHindiBtn) allHindiBtn.classList.remove('active-hindi');
 
         displayActiveQuestion(0);
     }
@@ -689,9 +711,13 @@
             trBtn.classList.toggle('active-hindi', activeTest.isHindiMode);
             trBtn.textContent = activeTest.isHindiMode ? 'A / अ English' : 'अ / A Hindi';
         }
+        const allHindiBtn = document.getElementById('btnTestAllHindi');
+        if (allHindiBtn) {
+            allHindiBtn.classList.toggle('active-hindi', !!activeTest.allHindiMode);
+        }
 
         // If in Hindi mode and question has no embedded Hindi or cached translation, fetch translation in background
-        if (activeTest.isHindiMode && !translationCache[q.id] && (!q.question_hi || !q.options_hi)) {
+        if ((activeTest.isHindiMode || activeTest.allHindiMode) && !translationCache[q.id] && (!q.question_hi || !q.options_hi)) {
             const embedded = extractEmbeddedHindiQuestion(q);
             if (embedded && /[ऀ-ॿ]/.test(embedded.question)) {
                 translationCache[q.id] = embedded;
@@ -699,9 +725,19 @@
                 fetchGoogleTranslate(q.question).then(async (trQ) => {
                     const trOpts = await Promise.all((q.options || []).map(o => fetchGoogleTranslate(o)));
                     translationCache[q.id] = { question: trQ, options: trOpts };
-                    if (activeTest.isOpen && activeTest.currentIndex === index && activeTest.isHindiMode) {
+                    if (activeTest.isOpen && activeTest.currentIndex === index && (activeTest.isHindiMode || activeTest.allHindiMode)) {
                         renderQuestionTextAndOptions(q);
                     }
+                }).catch(() => {});
+            }
+        }
+        // Pre-translate next question in background when All in Hindi is active
+        if (activeTest.allHindiMode) {
+            const nextQ = activeTest.questions[index + 1];
+            if (nextQ && !translationCache[nextQ.id] && (!nextQ.question_hi || !nextQ.options_hi)) {
+                fetchGoogleTranslate(nextQ.question).then(async (trQ) => {
+                    const trOpts = await Promise.all((nextQ.options || []).map(o => fetchGoogleTranslate(o)));
+                    translationCache[nextQ.id] = { question: trQ, options: trOpts };
                 }).catch(() => {});
             }
         }
@@ -1079,10 +1115,17 @@
 
     async function toggleTestLanguage() {
         activeTest.isHindiMode = !activeTest.isHindiMode;
+        if (!activeTest.isHindiMode) {
+            activeTest.allHindiMode = false;
+        }
         const btn = document.getElementById('btnTestTranslate');
         if (btn) {
             btn.classList.toggle('active-hindi', activeTest.isHindiMode);
             btn.textContent = activeTest.isHindiMode ? 'A / अ English' : 'अ / A Hindi';
+        }
+        const allBtn = document.getElementById('btnTestAllHindi');
+        if (allBtn) {
+            allBtn.classList.toggle('active-hindi', activeTest.allHindiMode);
         }
 
         const currentQ = activeTest.questions[activeTest.currentIndex];
@@ -1166,7 +1209,62 @@
     window.startCustomMixedTest = startCustomMixedTest;
     window.confirmExitTest = confirmExitTest;
     window.closeWebTest = closeWebTest;
+    async function toggleAllHindiMode() {
+        activeTest.allHindiMode = !activeTest.allHindiMode;
+        activeTest.isHindiMode = activeTest.allHindiMode;
+        const btn = document.getElementById('btnTestTranslate');
+        if (btn) {
+            btn.classList.toggle('active-hindi', activeTest.isHindiMode);
+            btn.textContent = activeTest.isHindiMode ? 'A / अ English' : 'अ / A Hindi';
+        }
+        const allBtn = document.getElementById('btnTestAllHindi');
+        if (allBtn) {
+            allBtn.classList.toggle('active-hindi', activeTest.allHindiMode);
+        }
+
+        const currentQ = activeTest.questions[activeTest.currentIndex];
+        if (!currentQ) return;
+
+        if (activeTest.allHindiMode && !translationCache[currentQ.id]) {
+            if (currentQ.question_hi && currentQ.options_hi && currentQ.options_hi.length === currentQ.options.length) {
+                translationCache[currentQ.id] = { question: currentQ.question_hi, options: currentQ.options_hi };
+            } else {
+                const embedded = extractEmbeddedHindiQuestion(currentQ);
+                if (embedded && /[ऀ-ॿ]/.test(embedded.question)) {
+                    translationCache[currentQ.id] = embedded;
+                } else {
+                    try {
+                        if (btn) btn.textContent = 'Translating...';
+                        const trQ = await fetchGoogleTranslate(currentQ.question);
+                        const trOpts = await Promise.all(currentQ.options.map(o => fetchGoogleTranslate(o)));
+                        translationCache[currentQ.id] = { question: trQ, options: trOpts };
+                        if (btn) btn.textContent = 'A / अ English';
+                    } catch (e) {
+                        if (btn) btn.textContent = 'A / अ English';
+                    }
+                }
+            }
+        }
+
+        renderQuestionTextAndOptions(currentQ);
+        const expBox = document.getElementById('webQuestionExplanation');
+        if (expBox && expBox.style.display !== 'none') {
+            showQuestionExplanation(currentQ);
+        }
+
+        if (activeTest.allHindiMode) {
+            const nextQ = activeTest.questions[activeTest.currentIndex + 1];
+            if (nextQ && !translationCache[nextQ.id] && (!nextQ.question_hi || !nextQ.options_hi)) {
+                fetchGoogleTranslate(nextQ.question).then(async (trQ) => {
+                    const trOpts = await Promise.all((nextQ.options || []).map(o => fetchGoogleTranslate(o)));
+                    translationCache[nextQ.id] = { question: trQ, options: trOpts };
+                }).catch(() => {});
+            }
+        }
+    }
+
     window.toggleTestLanguage = toggleTestLanguage;
+    window.toggleAllHindiMode = toggleAllHindiMode;
     window.startPracticeTest = launchWebTest;
     window.handleSkipQuestion = handleSkipQuestion;
     window.handleNextQuestion = handleNextQuestion;
@@ -1216,6 +1314,7 @@
         renderSubjectTabs();
         renderLastPracticedBanner();
         renderTopicsGrid();
+        updatePortalOrderUI();
 
         const searchInput = document.getElementById('portalSearchInput');
         const clearBtn = document.getElementById('portalSearchClear');
