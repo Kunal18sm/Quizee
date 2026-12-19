@@ -9,6 +9,7 @@
 
     <!-- PWA & Offline Support -->
     <link rel="manifest" href="manifest.json">
+    <script>window.__quizeeDeferredPrompt=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__quizeeDeferredPrompt=e;if(typeof window.__onQuizeeInstallReady==='function')window.__onQuizeeInstallReady();});if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});}</script>
     <meta name="theme-color" content="#141415">
     <meta name="color-scheme" content="dark">
     <meta name="mobile-web-app-capable" content="yes">
@@ -302,7 +303,7 @@
                         <span class="audio-btn-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
                         <span class="audio-btn-text">Music</span>
                     </button>
-                    <a href="quizee.apk" download="quizee.apk" class="nav-btn nav-btn-primary">Download APK</a>
+                    <button type="button" class="nav-btn nav-btn-primary quizee-install-btn" data-install-label="Install App" data-installed-label="Installed"><span class="install-btn-label">Install App</span></button>
                 </div>
 
                 <div class="nav-mobile-actions">
@@ -324,6 +325,7 @@
             <a href="byjus-gk.html" class="mobile-nav-link">BYJU'S GK</a>
             <a href="tables.html" class="mobile-nav-link active">Study Tables</a>
             <a href="tasks.html" class="mobile-nav-link">Syllabus Tasks</a>
+            <button type="button" class="mobile-nav-link quizee-install-btn" data-install-label="Install Quizee App" data-installed-label="App Installed" style="background:var(--text-main); color:var(--bg-dark); font-weight:500; width:100%;"><span class="install-btn-label">Install Quizee App</span></button>
         </div>
     </header>
 
@@ -379,5 +381,6 @@
         }
     </script>
     <script src="assets/quizee-audio.js?v=2"></script>
+    <script src="assets/quizee-pwa.js?v=2"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v30';
+const CACHE_NAME = 'quizee-offline-v32';
 
-const PRECACHE_ASSETS = [
+// Fast core app shell (installs in <300ms so beforeinstallprompt fires immediately)
+const CORE_SHELL_ASSETS = [
     './',
     './index.html',
     './mock-tests.html',
@@ -10,84 +11,75 @@ const PRECACHE_ASSETS = [
     './tables.html',
     './tasks.html',
     './assets/quizee-theme.css?v=15',
-    './assets/quizee-theme.css',
     './assets/quizee-audio.js?v=2',
-    './assets/quizee-audio.js',
+    './assets/quizee-pwa.js?v=2',
     './assets/topic-icons.js?v=1',
-    './assets/topic-icons.js',
     './assets/web_tests.css?v=4.10',
-    './assets/web_tests.css',
     './assets/web_tests.js?v=4.9',
-    './assets/web_tests.js',
     './assets/byjus_gk.css?v=8',
-    './assets/byjus_gk.css',
     './assets/byjus_gk.js?v=9',
-    './assets/byjus_gk.js',
     './assets/fatman_gk.css?v=2',
-    './assets/fatman_gk.css',
     './assets/fatman_gk.js?v=2',
-    './assets/fatman_gk.js',
     './assets/tables.css?v=6',
-    './assets/tables.css',
     './assets/tables.js?v=9',
-    './assets/tables.js',
     './assets/icon.png',
+    './assets/icon-192.png',
     './assets/favicon.png',
-    './assets/quzeaudio.mp3',
-    './assets/quzeaudio.mpeg',
-    './assets/Vocalise2.mp3',
-    './data/all_questions.js?v=4.6',
-    './data/all_questions.js',
-    './data/byjus_gk_data.js?v=2',
-    './data/byjus_gk_data.js',
-    './data/fatman_gk_data.js?v=2',
-    './data/fatman_gk_data.js',
-    './data/study_tables_data.js',
     './manifest.json'
 ];
 
-// Install: Pre-cache core offline assets
+// Large curriculum & audio files warmed in background after activation
+const BACKGROUND_WARM_ASSETS = [
+    './data/all_questions.js?v=4.6',
+    './data/byjus_gk_data.js?v=2',
+    './data/fatman_gk_data.js?v=2',
+    './data/study_tables_data.js',
+    './assets/quzeaudio.mp3',
+    './assets/Vocalise2.mp3'
+];
+
+// Install: Pre-cache fast core app shell
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            console.log('[Quizee SW] Pre-caching offline curriculum & app shell...');
-            return cache.addAll(PRECACHE_ASSETS.map(url => new Request(url, { cache: 'reload' })))
-                .catch(err => {
-                    console.warn('[Quizee SW] Pre-cache partial fail, caching individually:', err);
-                    return Promise.allSettled(PRECACHE_ASSETS.map(url => cache.add(url)));
-                });
+            return cache.addAll(CORE_SHELL_ASSETS.map(url => new Request(url, { cache: 'reload' })))
+                .catch(() => Promise.allSettled(CORE_SHELL_ASSETS.map(url => cache.add(url))));
         }).then(() => self.skipWaiting())
     );
 });
 
-// Activate: Clean up older cache versions
+// Activate: Clean old caches, claim clients immediately, then warm large assets in background
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((cacheNames) => {
             return Promise.all(
                 cacheNames.map((name) => {
                     if (name !== CACHE_NAME) {
-                        console.log('[Quizee SW] Deleting obsolete cache:', name);
                         return caches.delete(name);
                     }
                 })
             );
-        }).then(() => self.clients.claim())
+        }).then(() => self.clients.claim()).then(() => {
+            caches.open(CACHE_NAME).then((cache) => {
+                BACKGROUND_WARM_ASSETS.forEach((url) => {
+                    cache.match(url).then((existing) => {
+                        if (!existing) cache.add(url).catch(() => {});
+                    });
+                });
+            });
+        })
     );
 });
 
-// Fetch: Network-First for HTML & App Shell (so deployments appear immediately), Cache Fallback Offline
+// Fetch: Network-First for HTML & App Shell, Cache-First for data & audio
 self.addEventListener('fetch', (event) => {
     const request = event.request;
-
-    // Only handle GET requests
     if (request.method !== 'GET') return;
-
-    // Do not cache non-http schemes
     if (!request.url.startsWith('http')) return;
 
     const url = new URL(request.url);
-        // Special handler for Audio files (handles HTTP 206 Range requests for offline media playback)
+
+    // Special handler for Audio files (HTTP 206 Range support)
     if (url.pathname.endsWith('.mp3') || url.pathname.endsWith('.mpeg') || request.destination === 'audio') {
         event.respondWith(
             (async () => {
@@ -95,7 +87,7 @@ self.addEventListener('fetch', (event) => {
                 let cachedResponse = await cache.match(request);
                 if (!cachedResponse) {
                     const filename = url.pathname.split('/').pop();
-                    cachedResponse = await cache.match(url.pathname) || 
+                    cachedResponse = await cache.match(url.pathname) ||
                                      await cache.match('.' + url.pathname) ||
                                      await cache.match('./assets/' + filename) ||
                                      await cache.match('./assets/quzeaudio.mp3') ||
@@ -122,9 +114,7 @@ self.addEventListener('fetch', (event) => {
                                 ]
                             });
                         }
-                    } catch (e) {
-                        console.warn('[Quizee SW] Range response slice failed, returning full cached audio:', e);
-                    }
+                    } catch (e) {}
                 }
 
                 if (cachedResponse) return cachedResponse;
@@ -166,7 +156,7 @@ self.addEventListener('fetch', (event) => {
                             if (request.url.includes('mock-tests')) return caches.match('./mock-tests.html');
                             return caches.match('./index.html') || caches.match('./');
                         }
-                        return null;
+                        return new Response('', { status: 504, statusText: 'Offline' });
                     });
                 })
         );
@@ -179,13 +169,11 @@ self.addEventListener('fetch', (event) => {
                 .then((networkResponse) => {
                     if (networkResponse && networkResponse.status === 200) {
                         const responseToCache = networkResponse.clone();
-                        caches.open(CACHE_NAME).then((cache) => {
-                            cache.put(request, responseToCache);
-                        });
+                        caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
                     }
                     return networkResponse;
                 })
-                .catch(() => cachedResponse || null);
+                .catch(() => cachedResponse || new Response('', { status: 504, statusText: 'Offline' }));
 
             return cachedResponse || fetchPromise;
         })
