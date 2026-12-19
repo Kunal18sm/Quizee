@@ -46,6 +46,8 @@
     };
 
     const translationCache = {};
+    const visualCache = {};
+    const visualPending = {};
 
     function cleanCategoryName(catName, subjectName) {
         if (!catName) return subjectName;
@@ -637,6 +639,7 @@
         activeTest.isAnswerLocked = false;
         activeTest.isHindiMode = false;
         activeTest.allHindiMode = false;
+        activeTest.usedImageUrls = new Set();
         activeTest.reviewItems = [];
         activeTest.timerSeconds = 0;
 
@@ -705,6 +708,12 @@
             expBox.style.display = 'none';
         }
 
+        const visualBox = document.getElementById('webVisualBox');
+        if (visualBox) {
+            visualBox.innerHTML = '';
+            visualBox.style.display = 'none';
+        }
+
         // Keep translate button synced with state
         const trBtn = document.getElementById('btnTestTranslate');
         if (trBtn) {
@@ -727,6 +736,7 @@
                     translationCache[q.id] = { question: trQ, options: trOpts };
                     if (activeTest.isOpen && activeTest.currentIndex === index && (activeTest.isHindiMode || activeTest.allHindiMode)) {
                         renderQuestionTextAndOptions(q);
+        prefetchQuestionVisual(q);
                     }
                 }).catch(() => {});
             }
@@ -743,6 +753,7 @@
         }
 
         renderQuestionTextAndOptions(q);
+        prefetchQuestionVisual(q);
 
         const skipBtn = document.getElementById('btnTestSkip');
         if (skipBtn) skipBtn.style.display = 'inline-block';
@@ -893,6 +904,7 @@
 
         // Show Formula & Trick explanation card
         showQuestionExplanation(currentQ);
+        showQuestionVisual(currentQ);
 
         const skipBtn = document.getElementById('btnTestSkip');
         if (skipBtn) skipBtn.style.display = 'none';
@@ -925,6 +937,7 @@
 
         // Show Formula & Trick explanation card
         showQuestionExplanation(currentQ);
+        showQuestionVisual(currentQ);
 
         const skipBtn = document.getElementById('btnTestSkip');
         if (skipBtn) skipBtn.style.display = 'none';
@@ -958,6 +971,312 @@
             }
             return `<div class="exp-bullet-row"><div class="exp-text">${escapeHtml(tr)}</div></div>`;
         }).join('');
+    }
+
+    function buildAnswerQueries(q) {
+        const ansRaw = (q.options && q.options[q.correctIndex]) ? q.options[q.correctIndex] : '';
+        const ansClean = ansRaw.replace(/\(.*?\)/g, '').replace(/^[-–—\s]+|[-–—\s]+$/g, '').trim();
+        const ansWords = ansClean.split(/\s+/).filter(Boolean);
+        const isNumericOrFraction = /^[\d\s.,/%-]+(st|nd|rd|th|km|m|cm|mm|kg|g|mg|ml|l|%|years?|days?|months?|players?|articles?|schedules?)?$/i.test(ansClean)
+            || /^(one|two|three|four|five|six|seven|eight|nine|ten)[-\s]?(third|thirds|fourth|fourths|fifth|fifths|sixth|half|halves)?$/i.test(ansClean)
+            || /^(half|double|triple|quarter)$/i.test(ansClean);
+        const isMetaAns = /^(only|both|neither|none|all|true|false|yes|no|increase|decreases?|remains)\b/i.test(ansClean);
+        const demonyms = new Set(['indian', 'eurasian', 'british', 'american', 'european', 'asian', 'african', 'chinese', 'french', 'german', 'greek', 'roman', 'sanskrit', 'hindi', 'english', 'ancient', 'modern', 'medieval', 'northern', 'southern', 'eastern', 'western', 'central']);
+
+        const queries = [];
+        const addQ = (term) => {
+            const t = (term || '').replace(/^[-–—\s]+|[-–—\s]+$/g, '').trim();
+            if (t.length >= 3 && !demonyms.has(t.toLowerCase()) && !queries.some(x => x.toLowerCase() === t.toLowerCase())) {
+                queries.push(t);
+            }
+        };
+
+        if (!isNumericOrFraction && !isMetaAns && ansClean.length >= 3) {
+            if (ansWords.length <= 5 && !ansClean.includes(',') && !ansClean.includes(';')) {
+                addQ(ansClean);
+            } else {
+                const capAns = ansClean.match(/\b[A-Z][a-zA-Z0-9'-]{3,}(?:\s+[A-Z][a-zA-Z0-9'-]+)?/);
+                if (capAns) addQ(capAns[0]);
+            }
+        }
+        return queries.slice(0, 2);
+    }
+
+    function buildQuestionQueries(q) {
+        const demonyms = new Set(['indian', 'eurasian', 'british', 'american', 'european', 'asian', 'african', 'chinese', 'french', 'german', 'greek', 'roman', 'sanskrit', 'hindi', 'english', 'ancient', 'modern', 'medieval', 'northern', 'southern', 'eastern', 'western', 'central']);
+        const queries = [];
+        const addQ = (term) => {
+            const t = (term || '').replace(/^[-–—\s]+|[-–—\s]+$/g, '').trim();
+            if (t.length >= 3 && !demonyms.has(t.toLowerCase()) && !queries.some(x => x.toLowerCase() === t.toLowerCase())) {
+                queries.push(t);
+            }
+        };
+
+        const qText = q.question || '';
+        const qNoMeaning = qText.replace(/(?:means|literally means|known as|translated as)\s*["'‘’“”][^"'‘’“”]+["'‘’“”]/gi, '');
+        const quoted = qNoMeaning.match(/["'‘’“”]([^"'‘’“”]{4,45})["'‘’“”]/g) || [];
+        quoted.forEach(m => addQ(m.slice(1, -1)));
+
+        const badLead = /^(Who|What|Which|When|Where|Why|How|In|The|Under|According|During|With|Identify|Select|Consider|Among|Between|Name|From|By|On|At|For)\s+/i;
+        const badSingle = new Set(['Who', 'What', 'Which', 'When', 'Where', 'Why', 'How', 'In', 'The', 'Under', 'According', 'During', 'With', 'Identify', 'Select', 'Consider', 'Among', 'Between', 'Name', 'From', 'By', 'On', 'At', 'For']);
+        const capMatches = qNoMeaning.match(/\b[A-Z][a-zA-Z0-9'-]+(?:\s+(?:of|the|in|for|de|da|ul)?\s*[A-Z][a-zA-Z0-9'-]+)*/g) || [];
+        const cleanCaps = capMatches
+            .map(p => p.replace(badLead, '').trim())
+            .filter(p => !badSingle.has(p) && !demonyms.has(p.toLowerCase()) && p.length > 3);
+        if (cleanCaps.length > 0) {
+            cleanCaps.sort((a, b) => b.length - a.length);
+            addQ(cleanCaps[0]);
+            if (cleanCaps[1] && cleanCaps[1] !== cleanCaps[0]) addQ(cleanCaps[1]);
+        }
+
+        const topicSrc = q.category || q.topic || '';
+        if (topicSrc) {
+            const topicPart = topicSrc.split(/\band\b|,/i)[0].trim();
+            addQ(topicPart);
+        }
+        return queries.slice(0, 3);
+    }
+
+    function isWikiResultRelevant(q, entity, pageTitle, pageExtract) {
+        const tLower = (pageTitle || '').toLowerCase();
+        const eLower = (pageExtract || '').toLowerCase();
+        if (!tLower || eLower.includes('may refer to:') || tLower.includes('(disambiguation)')) return false;
+
+        const qText = `${q.question || ''} ${q.category || q.topic || ''}`.toLowerCase();
+        if (/(?:\balbum\b|\bsong\b|\bfilm\b|\btelevision series\b|\bvideo game\b|\bfootballer\b|\bband\b)/.test(eLower) && !/(?:film|song|music|dance|award|sport|cricket|football|olympic)/.test(qText)) {
+            return false;
+        }
+        if (/(?:\bspecies\b|\bgenus\b|\bfamily\b|\bbird\b|\bdove\b|\bmoth\b|\bbeetle\b)/.test(eLower) && !/(?:biology|animal|bird|plant|species|forest|ecology|wildlife|biodiversity|zoology|botany)/.test(qText)) {
+            return false;
+        }
+
+        const stop = new Set(['the', 'and', 'for', 'of', 'in', 'act', 'law', 'theory', 'model', 'system']);
+        const tokens = (entity.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length >= 3 && !stop.has(w));
+        if (tokens.length === 0) return false;
+
+        const hits = tokens.filter(w => tLower.includes(w)).length;
+        if (hits === 0) return false;
+        if (tokens.length >= 2 && hits < Math.ceil(tokens.length * 0.6)) return false;
+        return true;
+    }
+
+    const VISUAL_LS_KEY = 'quizee_visual_cache_v1';
+    function loadPersistedVisualCache() {
+        try {
+            const raw = localStorage.getItem(VISUAL_LS_KEY);
+            if (raw) Object.assign(visualCache, JSON.parse(raw));
+        } catch (e) {}
+    }
+    function savePersistedVisualCache() {
+        try {
+            const keys = Object.keys(visualCache);
+            if (keys.length > 250) {
+                keys.slice(0, keys.length - 250).forEach(k => delete visualCache[k]);
+            }
+            localStorage.setItem(VISUAL_LS_KEY, JSON.stringify(visualCache));
+        } catch (e) {}
+    }
+    loadPersistedVisualCache();
+
+    async function searchWikiFirst(q, queries, excludeUrl) {
+        for (const term of queries) {
+            try {
+                const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(term)}&gsrlimit=3&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=260&exintro=1&explaintext=1&exsentences=1&format=json&origin=*`;
+                const res = await fetch(url);
+                if (!res.ok) continue;
+                const data = await res.json();
+                const pages = Object.values((data && data.query && data.query.pages) || {});
+                pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+                for (const p of pages) {
+                    const thumb = p && p.thumbnail && p.thumbnail.source;
+                    if (thumb && thumb !== excludeUrl && isWikiResultRelevant(q, term, p.title, p.extract)) {
+                        return {
+                            type: 'wiki',
+                            title: p.title || term,
+                            imageUrl: thumb,
+                            extract: p.extract || ''
+                        };
+                    }
+                }
+            } catch (e) {}
+        }
+        return null;
+    }
+
+    async function fetchWikipediaVisual(q) {
+        if (!q || !q.id) return null;
+        if (Object.prototype.hasOwnProperty.call(visualCache, q.id)) return visualCache[q.id];
+        if (visualPending[q.id]) return visualPending[q.id];
+
+        const task = (async () => {
+            const ansQueries = buildAnswerQueries(q);
+            const qQueries = buildQuestionQueries(q);
+
+            const ansVisual = await searchWikiFirst(q, ansQueries, null);
+            const qVisual = await searchWikiFirst(q, qQueries, ansVisual ? ansVisual.imageUrl : null);
+
+            const result = (ansVisual || qVisual) ? { ansVisual, qVisual } : null;
+            visualCache[q.id] = result;
+            savePersistedVisualCache();
+            return result;
+        })();
+
+        visualPending[q.id] = task;
+        const out = await task;
+        delete visualPending[q.id];
+        return out;
+    }
+
+    function prefetchQuestionVisual(q) {
+        if (!q || !q.id || Object.prototype.hasOwnProperty.call(visualCache, q.id)) return;
+        fetchWikipediaVisual(q).catch(() => {});
+    }
+
+    function wrapSvgText(text, maxCharsPerLine, maxLines) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (words.length === 0) return ['Key Fact'];
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+            const candidate = cur ? `${cur} ${w}` : w;
+            if (candidate.length <= maxCharsPerLine) {
+                cur = candidate;
+            } else {
+                if (cur) lines.push(cur);
+                cur = w;
+                if (lines.length === maxLines - 1) break;
+            }
+        }
+        if (cur && lines.length < maxLines) {
+            lines.push(cur);
+        }
+        if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+            lines[maxLines - 1] = lines[maxLines - 1].slice(0, Math.max(1, maxCharsPerLine - 3)) + '...';
+        }
+        return lines;
+    }
+
+    function buildSvgVisualDataUri(q, ans) {
+        const topic = (q.category || q.topic || 'Quizee Concept').slice(0, 44);
+        const lines = wrapSvgText(ans || 'Key Fact', 44, 3);
+        const footerLabel = activeTest.title ? activeTest.title.slice(0, 48) : 'Quizee · Visual Key Card';
+        const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const lineHeight = 24;
+        const startY = 86;
+        const textBlock = lines.map((line, i) =>
+            `<text x="32" y="${startY + i * lineHeight}" fill="#f8fafc" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="600">${esc(line)}</text>`
+        ).join('');
+        const dividerY = startY + (lines.length - 1) * lineHeight + 24;
+        const footerY = dividerY + 26;
+        const svgHeight = footerY + 28;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="${svgHeight}" viewBox="0 0 520 ${svgHeight}">
+            <defs>
+                <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#0f172a"/>
+                    <stop offset="100%" stop-color="#111827"/>
+                </linearGradient>
+            </defs>
+            <rect width="520" height="${svgHeight}" rx="14" fill="url(#bg)"/>
+            <rect x="14" y="14" width="492" height="${svgHeight - 28}" rx="10" fill="none" stroke="#22c55e" stroke-opacity="0.3" stroke-width="1.5"/>
+            <circle cx="468" cy="44" r="20" fill="#22c55e" fill-opacity="0.1"/>
+            <path d="M461 44l4.5 4.5 9.5-9.5" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="32" y="48" fill="#86efac" font-family="system-ui,Segoe UI,sans-serif" font-size="12.5" font-weight="600" letter-spacing="0.4">${esc(topic.toUpperCase())}</text>
+            ${textBlock}
+            <line x1="32" y1="${dividerY}" x2="488" y2="${dividerY}" stroke="#ffffff" stroke-opacity="0.08"/>
+            <text x="32" y="${footerY}" fill="#94a3b8" font-family="monospace" font-size="12">${esc(footerLabel)}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function buildVisualSubcardHtml(item, badgeLabel) {
+        return `
+            <div class="fatman-visual-subcard">
+                <div class="fatman-visual-media">
+                    <img class="fatman-visual-img" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" loading="lazy">
+                </div>
+                <div class="fatman-visual-caption">
+                    <div class="fatman-visual-head">
+                        <span class="fatman-visual-title">${escapeHtml(item.title)}</span>
+                        <span class="fatman-visual-badge">${escapeHtml(badgeLabel)}</span>
+                    </div>
+                    ${item.extract ? `<div class="fatman-visual-desc">${escapeHtml(item.extract)}</div>` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderVisualBoxContent(visualBox, q, visual) {
+        const ans = (q.options && q.options[q.correctIndex]) ? q.options[q.correctIndex] : '';
+        const ansV = visual && visual.ansVisual && !(activeTest.usedImageUrls && activeTest.usedImageUrls.has(visual.ansVisual.imageUrl))
+            ? visual.ansVisual : null;
+        const qV = visual && visual.qVisual && !(activeTest.usedImageUrls && activeTest.usedImageUrls.has(visual.qVisual.imageUrl))
+            ? visual.qVisual : null;
+
+        if (ansV && qV && ansV.imageUrl !== qV.imageUrl) {
+            if (activeTest.usedImageUrls) {
+                activeTest.usedImageUrls.add(ansV.imageUrl);
+                activeTest.usedImageUrls.add(qV.imageUrl);
+            }
+            visualBox.innerHTML = `
+                <div class="fatman-visual-grid-2">
+                    ${buildVisualSubcardHtml(qV, 'Question Visual')}
+                    ${buildVisualSubcardHtml(ansV, 'Answer Visual')}
+                </div>
+            `;
+        } else if (ansV || qV) {
+            const single = ansV || qV;
+            const badge = ansV ? 'Answer Visual' : 'Question Visual';
+            if (activeTest.usedImageUrls) activeTest.usedImageUrls.add(single.imageUrl);
+            visualBox.innerHTML = `
+                <div class="fatman-visual-media">
+                    <img class="fatman-visual-img" src="${escapeHtml(single.imageUrl)}" alt="${escapeHtml(single.title)}" loading="lazy">
+                </div>
+                <div class="fatman-visual-caption">
+                    <div class="fatman-visual-head">
+                        <span class="fatman-visual-title">${escapeHtml(single.title)}</span>
+                        <span class="fatman-visual-badge">${badge}</span>
+                    </div>
+                    ${single.extract ? `<div class="fatman-visual-desc">${escapeHtml(single.extract)}</div>` : ''}
+                </div>
+            `;
+        } else {
+            const svgUri = buildSvgVisualDataUri(q, ans);
+            visualBox.innerHTML = `
+                <div class="fatman-visual-media">
+                    <img class="fatman-visual-img" src="${svgUri}" alt="${escapeHtml(ans || q.category || 'Visual Key Card')}">
+                </div>
+                <div class="fatman-visual-caption">
+                    <div class="fatman-visual-head">
+                        <span class="fatman-visual-title">${escapeHtml(q.category || q.topic || 'Quizee Key Fact')}</span>
+                        <span class="fatman-visual-badge">Key Concept Card</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        visualBox.querySelectorAll('img').forEach(img => {
+            if (img.src.startsWith('data:')) return;
+            img.addEventListener('error', () => {
+                img.src = buildSvgVisualDataUri(q, ans);
+            });
+        });
+    }
+
+    async function showQuestionVisual(q) {
+        const visualBox = document.getElementById('webVisualBox');
+        if (!visualBox || !q) return;
+
+        visualBox.style.display = 'block';
+        if (Object.prototype.hasOwnProperty.call(visualCache, q.id)) {
+            renderVisualBoxContent(visualBox, q, visualCache[q.id]);
+            return;
+        }
+
+        visualBox.innerHTML = `<div class="fatman-visual-loading">Loading visual memory...</div>`;
+        const visual = await fetchWikipediaVisual(q);
+        if (activeTest.isOpen && activeTest.questions[activeTest.currentIndex]?.id === q.id && activeTest.isAnswerLocked) {
+            renderVisualBoxContent(visualBox, q, visual);
+        }
     }
 
     function showQuestionExplanation(q) {
