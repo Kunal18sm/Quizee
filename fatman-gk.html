@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="assets/web_tests.css?v=4.13">
     <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
     <link rel="stylesheet" href="assets/fatman_gk.css?v=5">
+    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=3">
 </head>
 <body>
     <audio id="quizeAudioPlayer" preload="auto">
@@ -133,6 +134,9 @@
                     <button class="dock-chip" onclick="window.selectFatmanMultiCount(100)">100 Qs</button>
                     <button class="dock-chip" onclick="window.selectFatmanMultiCount('full')">Full</button>
                 </div>
+                <button class="btn-add-to-task" onclick="window.addSelectedFatmanToTasks()">
+                    + Add to Task
+                </button>
                 <button class="btn-start-multi-mixed" id="btnStartFatmanMixed" onclick="window.startFatmanCustomMixed()">
                     Start custom mixed test (50 Qs)
                 </button>
@@ -249,7 +253,7 @@
 
     <script src="data/fatman_gk_data.js?v=2"></script>
     <script src="assets/topic-icons.js?v=1"></script>
-    <script src="assets/fatman_gk.js?v=5"></script>
+    <script src="assets/fatman_gk.js?v=6"></script>
     <script>
         const fToggleBtn = document.getElementById('fatmanMobileToggle');
         const fDrawer = document.getElementById('fatmanMobileDrawer');
@@ -262,5 +266,6 @@
     </script>
     <script src="assets/quizee-audio.js?v=2"></script>
     <script src="assets/quizee-pwa.js?v=2"></script>
+    <script src="assets/quizee-bottom-bar.js?v=5"></script></script>
 </body>
 </html>

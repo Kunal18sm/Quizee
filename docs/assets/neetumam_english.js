@@ -565,6 +565,26 @@
         renderTopicsGrid();
     };
 
+    window.addSelectedNeetuToTasks = function () {
+        if (!window.QuizeeTasks || portalState.selectedSets.size === 0) return;
+        const items = [];
+        portalState.selectedSets.forEach(num => {
+            const s = allSets.find(x => x.setNumber === num);
+            if (!s) return;
+            items.push({
+                id: `neetu_${s.setNumber}`,
+                title: s.title || s.subject,
+                source: 'neetu',
+                sourceLabel: 'Neetu Mam English',
+                url: 'neetumam-english.html',
+                questionsCount: (s.questions || []).length
+            });
+        });
+        const count = window.QuizeeTasks.addQuizTasks(items);
+        window.clearNeetuSelections();
+        window.QuizeeTasks.showToast(`Added ${count || items.length} topic(s) to Tasks!`);
+    };
+
     window.selectNeetuMultiCount = function (count) {
         portalState.selectedMultiCount = count;
         document.querySelectorAll('#neetuMultiDock .dock-chip').forEach(c => {

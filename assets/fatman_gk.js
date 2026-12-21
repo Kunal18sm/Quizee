@@ -636,6 +636,27 @@
         renderTopicsGrid();
     };
 
+    window.addSelectedFatmanToTasks = function () {
+        if (!window.QuizeeTasks || portalState.selectedSets.size === 0) return;
+        const items = [];
+        portalState.selectedSets.forEach(num => {
+            const s = allSets.find(x => x.setNumber === num);
+            if (!s) return;
+            const topicsList = (s.topics && s.topics.length > 0) ? s.topics : [s.subject];
+            items.push({
+                id: `fatman_${s.setNumber}`,
+                title: `Set ${String(s.setNumber).padStart(2, '0')} · ${topicsList.slice(0, 2).join(', ')}`,
+                source: 'fatman',
+                sourceLabel: 'Fatman GK',
+                url: 'fatman-gk.html',
+                questionsCount: (s.questions || []).length
+            });
+        });
+        const count = window.QuizeeTasks.addQuizTasks(items);
+        window.clearFatmanSelections();
+        window.QuizeeTasks.showToast(`Added ${count || items.length} set(s) to Tasks!`);
+    };
+
     window.selectFatmanMultiCount = function (count) {
         portalState.selectedMultiCount = count;
         document.querySelectorAll('#fatmanMultiDock .dock-chip').forEach(c => {

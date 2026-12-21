@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="assets/web_tests.css?v=4.13">
     <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
     <link rel="stylesheet" href="assets/neetumam_english.css?v=3">
+    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=3">
 </head>
 <body>
     <audio id="quizeAudioPlayer" preload="auto">
@@ -132,6 +133,9 @@
                     <button class="dock-chip" onclick="window.selectNeetuMultiCount(100)">100 Qs</button>
                     <button class="dock-chip" onclick="window.selectNeetuMultiCount('full')">Full</button>
                 </div>
+                <button class="btn-add-to-task" onclick="window.addSelectedNeetuToTasks()">
+                    + Add to Task
+                </button>
                 <button class="btn-start-multi-mixed" id="btnStartNeetuMixed" onclick="window.startNeetuCustomMixed()">
                     Start custom mixed test (50 Qs)
                 </button>
@@ -247,7 +251,7 @@
 
     <script src="data/neetumam_english_data.js?v=1"></script>
     <script src="assets/topic-icons.js?v=1"></script>
-    <script src="assets/neetumam_english.js?v=2"></script>
+    <script src="assets/neetumam_english.js?v=3"></script>
     <script>
         const nToggleBtn = document.getElementById('neetuMobileToggle');
         const nDrawer = document.getElementById('neetuMobileDrawer');
@@ -260,5 +264,6 @@
     </script>
     <script src="assets/quizee-audio.js?v=2"></script>
     <script src="assets/quizee-pwa.js?v=2"></script>
+    <script src="assets/quizee-bottom-bar.js?v=5"></script></script>
 </body>
 </html>

@@ -460,6 +460,27 @@
         return null;
     }
 
+    window.addSelectedHomeTopicsToTasks = function () {
+        if (!window.QuizeeTasks || portalState.selectedTopics.size === 0) return;
+        const items = [];
+        portalState.selectedTopics.forEach(id => {
+            const t = findTopicById(id);
+            if (!t) return;
+            const totalQ = (t.sets || []).reduce((acc, s) => acc + (s.totalQuestions || (s.questions || []).length), 0);
+            items.push({
+                id: `home_${t.topicId}`,
+                title: t.displayName,
+                source: 'home',
+                sourceLabel: 'Topic Sets',
+                url: 'index.html#online-tests',
+                questionsCount: totalQ
+            });
+        });
+        const count = window.QuizeeTasks.addQuizTasks(items);
+        window.clearTopicSelections();
+        window.QuizeeTasks.showToast(`Added ${count || items.length} topic(s) to Tasks!`);
+    };
+
     function findAndStartSet(setKey, is50Count = false) {
         for (const sub of QUIZEE_CURRICULUM) {
             for (const t of sub.topics) {
