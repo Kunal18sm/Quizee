@@ -1,5 +1,5 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v32';
+const CACHE_NAME = 'quizee-offline-v33';
 
 // Fast core app shell (installs in <300ms so beforeinstallprompt fires immediately)
 const CORE_SHELL_ASSETS = [
@@ -7,6 +7,7 @@ const CORE_SHELL_ASSETS = [
     './index.html',
     './mock-tests.html',
     './fatman-gk.html',
+    './neetumam-english.html',
     './byjus-gk.html',
     './tables.html',
     './tasks.html',
@@ -20,6 +21,8 @@ const CORE_SHELL_ASSETS = [
     './assets/byjus_gk.js?v=9',
     './assets/fatman_gk.css?v=2',
     './assets/fatman_gk.js?v=2',
+    './assets/neetumam_english.css?v=1',
+    './assets/neetumam_english.js?v=1',
     './assets/tables.css?v=6',
     './assets/tables.js?v=9',
     './assets/icon.png',
@@ -33,6 +36,7 @@ const BACKGROUND_WARM_ASSETS = [
     './data/all_questions.js?v=4.6',
     './data/byjus_gk_data.js?v=2',
     './data/fatman_gk_data.js?v=2',
+    './data/neetumam_english_data.js?v=1',
     './data/study_tables_data.js',
     './assets/quzeaudio.mp3',
     './assets/Vocalise2.mp3'

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neetu Mam English (Plinth to Paramount) | Quizee</title>
+    <meta name="description" content="Practice complete Neetu Mam English (From Plinth to Paramount) organized by topic into 89 structured quiz sets with explanations across Verb, Tense, Voice, Narration, Parts of Speech, Vocab, Synonyms, Antonyms, OWS, and Idioms.">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+
+    <!-- PWA & 100% Offline Support -->
+    <link rel="manifest" href="manifest.json">
+    <script>window.__quizeeDeferredPrompt=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__quizeeDeferredPrompt=e;if(typeof window.__onQuizeeInstallReady==='function')window.__onQuizeeInstallReady();});if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});}</script>
+    <meta name="theme-color" content="#141415">
+    <meta name="color-scheme" content="dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Neetu Mam English">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets (same unified portal styling as index.html & fatman-gk.html) -->
+    <link rel="stylesheet" href="assets/web_tests.css?v=4.13">
+    <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
+    <link rel="stylesheet" href="assets/neetumam_english.css?v=3">
+</head>
+<body>
+    <audio id="quizeAudioPlayer" preload="auto">
+        <source src="assets/quzeaudio.mp3" type="audio/mpeg">
+        <source src="assets/quzeaudio.mpeg" type="audio/mpeg">
+    </audio>
+
+    <!-- Header Navigation -->
+    <header class="site-header">
+        <div class="nav-container">
+            <nav class="navbar">
+                <a href="index.html" class="logo-wrap">
+                    <img src="assets/icon.png" alt="Quizee Logo" width="34" height="34">
+                    <span class="logo-text">Quizee</span>
+                </a>
+
+                <div class="nav-links-desktop">
+                    <a href="index.html" class="nav-btn">Home</a>
+                    <a href="index.html#online-tests" class="nav-btn">Topic Sets</a>
+                    <a href="mock-tests.html" class="nav-btn">Full Mocks</a>
+                    <a href="fatman-gk.html" class="nav-btn">Fatman GK</a>
+                    <a href="neetumam-english.html" class="nav-btn nav-btn-active">Neetu Mam English</a>
+                    <a href="byjus-gk.html" class="nav-btn">BYJU'S GK</a>
+                    <a href="tables.html" class="nav-btn">Study Tables</a>
+                    <a href="tasks.html" class="nav-btn">Tasks</a>
+                    <button class="nav-btn-audio quize-audio-btn" type="button" title="Play Quizee Music">
+                        <span class="audio-btn-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
+                        <span class="audio-btn-text">Music</span>
+                    </button>
+                    <button type="button" class="nav-btn nav-btn-primary quizee-install-btn" data-install-label="Install App" data-installed-label="Installed"><span class="install-btn-label">Install App</span></button>
+                </div>
+
+                <div class="nav-mobile-actions">
+                    <button class="nav-btn-mobile-audio quize-audio-btn" type="button" aria-label="Play Music" title="Play Quizee Music">
+                        <span class="audio-btn-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
+                    </button>
+                    <button class="hamburger-btn" id="neetuMobileToggle" aria-label="Toggle navigation">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <div class="mobile-drawer" id="neetuMobileDrawer">
+            <a href="index.html" class="mobile-nav-link"><span>Home</span></a>
+            <a href="index.html#online-tests" class="mobile-nav-link"><span>Topic Practice Sets</span></a>
+            <a href="mock-tests.html" class="mobile-nav-link"><span>60 Full Mock Tests</span></a>
+            <a href="fatman-gk.html" class="mobile-nav-link"><span>Fatman GK (87 Sets)</span></a>
+            <a href="neetumam-english.html" class="mobile-nav-link active"><span>Neetu Mam English (25 Topics)</span></a>
+            <a href="byjus-gk.html" class="mobile-nav-link"><span>BYJU'S Static GK</span></a>
+            <a href="tables.html" class="mobile-nav-link"><span>Master Study Tables</span></a>
+            <a href="tasks.html" class="mobile-nav-link"><span>Syllabus Tasks</span></a>
+            <button type="button" class="mobile-nav-link quizee-install-btn" data-install-label="Install Quizee App" data-installed-label="App Installed" style="background:var(--text-main); color:var(--bg-dark); font-weight:500; width:100%;"><span class="install-btn-label">Install Quizee App</span></button>
+        </div>
+    </header>
+
+    <div class="container">
+        <section id="neetu-tests" class="tests-portal-section" style="padding: 20px 0 64px; margin-top: 8px; border-top: none; border-bottom: none;">
+            <div class="portal-header-box" style="margin-bottom: 24px;">
+                <h2 class="portal-title">Neetu Mam English <span>Plinth to Paramount · 25 topics</span></h2>
+            </div>
+
+            <!-- Last Practiced Quick Resume Banner -->
+            <div class="portal-resume-banner" id="neetuResumeBanner"></div>
+
+            <!-- Subject Filter Tabs -->
+            <div class="portal-tabs-wrap">
+                <div class="portal-tabs-scroll" id="neetuSubjectTabs"></div>
+            </div>
+
+            <!-- Clean Compact Search & Order Toggle -->
+            <div class="portal-controls-bar neetu-controls-row">
+                <div class="portal-search-box">
+                    <svg class="portal-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" class="portal-search-input" id="neetuSearchInput" placeholder="Search topic, chapter, set, or page">
+                    <button class="portal-search-clear" id="neetuSearchClear" aria-label="Clear search">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                <div class="portal-order-group" role="group" aria-label="Question Order">
+                    <button type="button" class="portal-order-btn active" id="neetuOrderSeq" onclick="window.setNeetuOrder(false)" title="Questions in book sequence">Line-wise</button>
+                    <button type="button" class="portal-order-btn" id="neetuOrderShuf" onclick="window.setNeetuOrder(true)" title="Shuffle questions randomly">Shuffle</button>
+                </div>
+            </div>
+
+            <!-- Sets Grid Container -->
+            <div class="topics-grid" id="neetuTopicsGrid"></div>
+        </section>
+
+        <!-- Sticky Floating Multi-Select Dock -->
+        <div class="web-multi-dock" id="neetuMultiDock">
+            <div class="dock-header-row">
+                <div class="dock-title">
+                    <span id="neetuDockSelectedText">Selected: 2 Sets</span>
+                </div>
+                <button class="btn-clear-selection" onclick="window.clearNeetuSelections()">Clear</button>
+            </div>
+            <div class="dock-actions-row">
+                <div class="dock-count-chips">
+                    <button class="dock-chip" onclick="window.selectNeetuMultiCount(25)">25 Qs</button>
+                    <button class="dock-chip active" onclick="window.selectNeetuMultiCount(50)">50 Qs</button>
+                    <button class="dock-chip" onclick="window.selectNeetuMultiCount(100)">100 Qs</button>
+                    <button class="dock-chip" onclick="window.selectNeetuMultiCount('full')">Full</button>
+                </div>
+                <button class="btn-start-multi-mixed" id="btnStartNeetuMixed" onclick="window.startNeetuCustomMixed()">
+                    Start custom mixed test (50 Qs)
+                </button>
+            </div>
+        </div>
+
+        <footer>
+            <p>Quizee · Neetu Mam English (Plinth to Paramount) Portal · <a href="index.html">Home</a></p>
+        </footer>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- FULLSCREEN WEB TEST PLAYER MODAL               -->
+    <!-- ============================================== -->
+    <div class="web-test-modal-overlay" id="webTestModal">
+        <div class="web-test-window">
+            <div class="web-test-header">
+                <button class="btn-test-exit" onclick="window.confirmExitTest()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span>Exit Test</span>
+                </button>
+                <div class="test-header-center">
+                    <div class="test-header-title" id="webTestHeaderTitle">Neetu Mam English Set</div>
+                    <div class="test-header-progress" id="webTestHeaderProgress">Question 1 of 50</div>
+                </div>
+                <div class="test-header-right">
+                    <span class="test-score-pill" id="webTestScorePill">Score: 0</span>
+                    <button class="btn-test-translate" id="btnTestTranslate" onclick="window.toggleTestLanguage()">अ / A Hindi</button>
+                    <button class="btn-test-translate" id="btnTestAllHindi" onclick="window.toggleAllHindiMode()" title="Auto-translate all next questions to Hindi">All in Hindi</button>
+                </div>
+            </div>
+
+            <div class="web-test-progress-bar">
+                <div class="web-test-progress-fill" id="webTestProgressFill"></div>
+            </div>
+
+            <!-- Active Test Body -->
+            <div class="web-test-body" id="webTestActiveBody">
+                <div class="web-question-card">
+                    <div class="neetu-q-meta-strip">
+                        <span class="neetu-q-topic-tag" id="neetuQTopicTag">Topic</span>
+                        <span class="neetu-q-page-tag" id="neetuQPageTag">p.1</span>
+                    </div>
+                    <div class="question-text-content" id="webQuestionText">Loading question...</div>
+                </div>
+                <div class="web-options-grid" id="webOptionsContainer"></div>
+                <div class="web-explanation-box" id="webQuestionExplanation" style="display:none;"></div>
+            </div>
+
+            <!-- Active Test Footer -->
+            <div class="web-test-footer" id="webTestFooter">
+                <button class="btn-test-skip" id="btnTestSkip" onclick="window.handleSkipQuestion()">Skip Question</button>
+                <button class="btn-test-next" id="btnTestNext" onclick="window.handleNextQuestion()" disabled>Next Question ➔</button>
+            </div>
+
+            <!-- Test Results View -->
+            <div class="web-test-results-view" id="webTestResultsView">
+                <h3 class="results-main-title" id="resultsMainTitle">Test Completed</h3>
+                <div class="results-subtitle" id="resultsSubtitle">Neetu Mam English Session Summary</div>
+
+                <div class="results-score-card">
+                    <div class="results-score-digits" id="resultsScoreDigits">0 / 0</div>
+                    <div class="results-accuracy-pill" id="resultsAccuracyPill">0% Accuracy</div>
+                    <div class="results-badge-callout" id="resultsBadgeCallout">Master Level</div>
+
+                    <div class="results-metrics-grid">
+                        <div>
+                            <div class="results-metric-val" style="color:#10b981;" id="resultsMetricCorrect">0</div>
+                            <div class="results-metric-lbl">Correct</div>
+                        </div>
+                        <div>
+                            <div class="results-metric-val" style="color:#ef4444;" id="resultsMetricWrong">0</div>
+                            <div class="results-metric-lbl">Wrong</div>
+                        </div>
+                        <div>
+                            <div class="results-metric-val" style="color:#f59e0b;" id="resultsMetricSkipped">0</div>
+                            <div class="results-metric-lbl">Skipped</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="results-action-buttons">
+                    <button class="btn-results-retest" onclick="window.retestCurrentSet()">
+                        <span>🔁 Retest This Set</span>
+                    </button>
+                    <button class="btn-results-wrong" id="btnRetryWrongResults" style="display:none;">
+                        <span>Retry Wrong</span>
+                    </button>
+                    <button class="btn-results-review" id="btnToggleReview" onclick="window.toggleResultsReview()">
+                        <span>📋 View Detailed Question Review</span>
+                    </button>
+                    <button class="btn-results-close" onclick="window.closeWebTest()">
+                        <span>← Return to Sets</span>
+                    </button>
+                </div>
+
+                <div class="results-review-accordion" id="resultsReviewList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Dialog for Exiting Test -->
+    <div class="web-confirm-modal" id="webExitConfirmModal">
+        <div class="confirm-box">
+            <div class="confirm-title">Exit Practice Test?</div>
+            <div class="confirm-desc">Are you sure you want to exit? Your current in-progress test session will not be saved.</div>
+            <div class="confirm-actions">
+                <button class="btn-confirm-stay" id="btnConfirmStay">Continue Test</button>
+                <button class="btn-confirm-exit" id="btnConfirmExit">Exit Test</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data/neetumam_english_data.js?v=1"></script>
+    <script src="assets/topic-icons.js?v=1"></script>
+    <script src="assets/neetumam_english.js?v=2"></script>
+    <script>
+        const nToggleBtn = document.getElementById('neetuMobileToggle');
+        const nDrawer = document.getElementById('neetuMobileDrawer');
+        if (nToggleBtn && nDrawer) {
+            nToggleBtn.addEventListener('click', () => {
+                nToggleBtn.classList.toggle('active');
+                nDrawer.classList.toggle('active');
+            });
+        }
+    </script>
+    <script src="assets/quizee-audio.js?v=2"></script>
+    <script src="assets/quizee-pwa.js?v=2"></script>
+</body>
+</html>
