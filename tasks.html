@@ -812,6 +812,27 @@
         </section>
 
         <div id="quizTasksQueueSection" style="margin-top: 16px;"></div>
+
+        <!-- Sticky Floating Multi-Select Dock for Mixed Test -->
+        <div class="web-multi-dock" id="tasksMultiDock">
+            <div class="dock-header-row">
+                <div class="dock-title">
+                    <span id="tasksDockSelectedText">Selected: 0 Topics</span>
+                </div>
+                <button type="button" class="btn-clear-selection" onclick="window.clearTasksSelections()">Clear</button>
+            </div>
+            <div class="dock-actions-row">
+                <div class="dock-count-chips">
+                    <button type="button" class="dock-chip" onclick="window.selectTasksMultiCount(25)">25 Qs</button>
+                    <button type="button" class="dock-chip active" onclick="window.selectTasksMultiCount(50)">50 Qs</button>
+                    <button type="button" class="dock-chip" onclick="window.selectTasksMultiCount(100)">100 Qs</button>
+                    <button type="button" class="dock-chip" onclick="window.selectTasksMultiCount('full')">Full</button>
+                </div>
+                <button type="button" class="btn-start-multi-mixed" id="btnStartTasksMixed" onclick="window.startTasksCustomMixed()">
+                    Start Mixed Test (50 Qs)
+                </button>
+            </div>
+        </div>
     </main>
 
     <!-- Fullscreen Quiz Player Modal -->
@@ -895,6 +916,6 @@
     <script src="assets/quizee-audio.js?v=2"></script>
     <script src="assets/quizee-pwa.js?v=2"></script>
     <script src="assets/quizee-bottom-bar.js?v=5"></script>
-    <script src="assets/tasks_portal.js?v=2"></script>
+    <script src="assets/tasks_portal.js?v=3"></script>
 </body>
 </html>

@@ -6,6 +6,9 @@
     'use strict';
 
     const expandedCards = new Set();
+    const selectedTaskIds = new Set();
+    let selectedMultiCount = 50;
+    let resolvedCache = [];
     const translationCache = {};
 
     let activeTest = {
@@ -208,12 +211,17 @@
         }
 
         const resolvedList = tasks.map(t => resolveTaskData(t)).filter(Boolean);
+        resolvedCache = resolvedList;
+        // Clean stale selected IDs
+        const validIds = new Set(resolvedList.map(r => r.task.id));
+        Array.from(selectedTaskIds).forEach(id => { if (!validIds.has(id)) selectedTaskIds.delete(id); });
 
         container.innerHTML = `
             <div class="topics-grid" id="tasksTopicsGrid">
                 ${resolvedList.map((item, idx) => {
                     const { task, title, meta, iconKey, drillSize, sets, allQuestions } = item;
                     const isExp = expandedCards.has(task.id);
+                    const isSelected = selectedTaskIds.has(task.id);
                     const topicVis = (typeof window.getQuizeeTopicVisual === 'function')
                         ? window.getQuizeeTopicVisual(title, iconKey, idx)
                         : { icon: '📘', style: '' };
@@ -242,14 +250,15 @@
                     }).join('');
 
                     return `
-                        <div class="web-topic-card ${task.done ? 'selected' : ''}" id="task_card_${escapeHtml(task.id)}">
+                        <div class="web-topic-card ${isSelected ? 'selected' : ''}" id="task_card_${escapeHtml(task.id)}">
                             <div class="topic-card-top">
-                                <input type="checkbox" class="topic-select-checkbox" ${task.done ? 'checked' : ''} data-action="toggleDone" data-taskid="${escapeHtml(task.id)}" title="Mark task done">
+                                <input type="checkbox" class="topic-select-checkbox" ${isSelected ? 'checked' : ''} data-action="selectMixed" data-taskid="${escapeHtml(task.id)}" title="Select for mixed test">
                                 <span class="card-icon-badge topic-sub-icon" style="${topicVis.style}" aria-hidden="true">${topicVis.icon}</span>
                                 <div class="topic-main-info">
                                     <div class="topic-card-title" style="${task.done ? 'text-decoration:line-through; opacity:0.65;' : ''}">${escapeHtml(title)}</div>
                                     <div class="topic-card-meta">${escapeHtml(meta)}</div>
                                 </div>
+                                <button type="button" class="btn-clear-selection" style="padding:4px 8px; font-size:12px; ${task.done ? 'color:#4ade80; border-color:rgba(74,222,128,0.45); background:rgba(74,222,128,0.12);' : 'color:var(--text-muted);'}" data-action="toggleDone" data-taskid="${escapeHtml(task.id)}" title="${task.done ? 'Marked Done' : 'Mark Done'}">${task.done ? '✓ Done' : '✓'}</button>
                                 <button type="button" class="btn-clear-selection" style="padding:4px 8px; font-size:12px;" data-action="removeTask" data-taskid="${escapeHtml(task.id)}" title="Remove from Tasks">✕</button>
                             </div>
 
@@ -272,15 +281,27 @@
         `;
 
         attachTaskListeners(resolvedList);
+        updateTasksDockUI();
     }
 
     function attachTaskListeners(resolvedList) {
         const map = {};
         resolvedList.forEach(item => { map[item.task.id] = item; });
 
-        document.querySelectorAll('#tasksTopicsGrid [data-action="toggleDone"]').forEach(cb => {
+        document.querySelectorAll('#tasksTopicsGrid [data-action="selectMixed"]').forEach(cb => {
             cb.addEventListener('change', () => {
-                window.QuizeeTasks.toggleQuizTaskDone(cb.getAttribute('data-taskid'));
+                const tid = cb.getAttribute('data-taskid');
+                if (cb.checked) selectedTaskIds.add(tid);
+                else selectedTaskIds.delete(tid);
+                const card = document.getElementById(`task_card_${tid}`);
+                if (card) card.classList.toggle('selected', cb.checked);
+                updateTasksDockUI();
+            });
+        });
+
+        document.querySelectorAll('#tasksTopicsGrid [data-action="toggleDone"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                window.QuizeeTasks.toggleQuizTaskDone(btn.getAttribute('data-taskid'));
             });
         });
 
@@ -338,6 +359,62 @@
             });
         });
     }
+
+    function updateTasksDockUI() {
+        const dock = document.getElementById('tasksMultiDock');
+        if (!dock) return;
+        if (selectedTaskIds.size > 0) {
+            let totalPool = 0;
+            selectedTaskIds.forEach(tid => {
+                const item = resolvedCache.find(r => r.task.id === tid);
+                if (item) totalPool += item.allQuestions.length;
+            });
+            document.getElementById('tasksDockSelectedText').textContent =
+                `Selected: ${selectedTaskIds.size} Topics (${totalPool.toLocaleString()} Qs)`;
+            const btnLabel = selectedMultiCount === 'full'
+                ? `Start Mixed Test (Full · ${totalPool} Qs)`
+                : `Start Mixed Test (${Math.min(selectedMultiCount, totalPool)} Qs)`;
+            document.getElementById('btnStartTasksMixed').textContent = btnLabel;
+            dock.style.display = 'block';
+        } else {
+            dock.style.display = 'none';
+        }
+    }
+
+    window.clearTasksSelections = function () {
+        selectedTaskIds.clear();
+        renderTasksPortal();
+    };
+
+    window.selectTasksMultiCount = function (count) {
+        selectedMultiCount = count;
+        document.querySelectorAll('#tasksMultiDock .dock-chip').forEach(c => {
+            const txt = c.textContent.trim().toLowerCase();
+            const isMatch = count === 'full' ? txt === 'full' : parseInt(txt, 10) === count;
+            c.classList.toggle('active', isMatch);
+        });
+        updateTasksDockUI();
+    };
+
+    window.startTasksCustomMixed = function () {
+        const pool = [];
+        selectedTaskIds.forEach(tid => {
+            const item = resolvedCache.find(r => r.task.id === tid);
+            if (item && item.allQuestions) pool.push(...item.allQuestions);
+        });
+        if (pool.length === 0) return;
+        const count = selectedMultiCount === 'full' ? pool.length : Math.min(selectedMultiCount, pool.length);
+        const picked = shuffleArray(pool).slice(0, count);
+        launchModal(
+            picked,
+            `Tasks Mixed Test (${count} Qs)`,
+            `From ${selectedTaskIds.size} selected topics`,
+            null,
+            'tasks_mixed',
+            null,
+            false
+        );
+    };
 
     function launchModal(questions, title, subtitle, setKey, source, setNumber, isFullSetMode) {
         if (!questions || questions.length === 0) return;
