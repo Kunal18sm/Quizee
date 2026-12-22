@@ -142,3 +142,34 @@ body {
         bottom: 68px !important;
     }
 }
+
+/* Quiz Modal Header Audio Mute/Unmute Toggle */
+.btn-quiz-audio-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(74, 222, 128, 0.42);
+    background: rgba(74, 222, 128, 0.14);
+    color: #4ade80;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-quiz-audio-toggle:hover {
+    background: rgba(74, 222, 128, 0.24);
+}
+
+.btn-quiz-audio-toggle.is-muted {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #9ca3af;
+}
+
+.quizee-music-popover {
+    z-index: 10050 !important;
+}

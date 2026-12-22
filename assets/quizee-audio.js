@@ -5,11 +5,16 @@
     const TRACKS = [
         {
             id: 1,
+            title: 'Upbeat May Jazz',
+            src: 'assets/upbeat_may_jazz.mp3'
+        },
+        {
+            id: 2,
             title: 'Quizee Theme',
             src: 'assets/quzeaudio.mp3'
         },
         {
-            id: 2,
+            id: 3,
             title: 'Vocalise 2',
             src: 'assets/Vocalise2.mp3'
         }
@@ -17,6 +22,8 @@
 
     const ICON_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
     const ICON_ACTIVE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+    const ICON_MUTED = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+    const QUIZ_MUTE_LS_KEY = 'quizee_quiz_audio_muted';
 
     let currentTrackIndex = 0;
     let popoverEl = null;
@@ -277,6 +284,8 @@
             audioBtns.forEach((btn) => {
                 if (btn.contains(e.target)) clickedNavbarBtn = true;
             });
+            const quizAudioBtn = document.getElementById('quizModalAudioBtn');
+            if (quizAudioBtn && quizAudioBtn.contains(e.target)) clickedNavbarBtn = true;
 
             if (!clickedNavbarBtn) {
                 closePopover();
@@ -291,6 +300,77 @@
         });
 
         updatePopoverUI();
+
+        // ---------------------------------------------------------
+        // QUIZ MODAL AUTO-PLAY & MUTE ICON INTEGRATION
+        // ---------------------------------------------------------
+        let autoStartedByQuiz = false;
+
+        function isQuizMuted() {
+            return localStorage.getItem(QUIZ_MUTE_LS_KEY) === 'true';
+        }
+
+        function updateQuizAudioBtnUI() {
+            const btn = document.getElementById('quizModalAudioBtn');
+            if (!btn) return;
+            const isPaused = audio.paused || audio.muted;
+            btn.classList.toggle('is-muted', isPaused);
+            btn.innerHTML = isPaused ? ICON_MUTED : ICON_ACTIVE;
+            btn.title = isPaused ? 'Play Upbeat May Jazz (Open Controls)' : 'Upbeat May Jazz Playing (Open Controls)';
+            btn.setAttribute('aria-label', btn.title);
+        }
+
+        function ensureQuizAudioButton() {
+            const headerRight = document.querySelector('#webTestModal .test-header-right');
+            if (!headerRight) return null;
+            let btn = document.getElementById('quizModalAudioBtn');
+            if (!btn) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = 'quizModalAudioBtn';
+                btn.className = 'btn-quiz-audio-toggle';
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    togglePopover(btn);
+                });
+                headerRight.appendChild(btn);
+            }
+            updateQuizAudioBtnUI();
+            return btn;
+        }
+
+        const quizModal = document.getElementById('webTestModal');
+        if (quizModal) {
+            let wasOpen = quizModal.classList.contains('active');
+            const obs = new MutationObserver(() => {
+                const isOpen = quizModal.classList.contains('active');
+                if (isOpen && !wasOpen) {
+                    wasOpen = true;
+                    ensureQuizAudioButton();
+                    audio.muted = false;
+                    localStorage.setItem(QUIZ_MUTE_LS_KEY, 'false');
+                    if (audio.paused || currentTrackIndex !== 0) {
+                        autoStartedByQuiz = true;
+                        playTrack(0).then(updateQuizAudioBtnUI).catch(updateQuizAudioBtnUI);
+                    } else {
+                        updateQuizAudioBtnUI();
+                    }
+                } else if (!isOpen && wasOpen) {
+                    wasOpen = false;
+                    closePopover();
+                    if (autoStartedByQuiz && !audio.paused) {
+                        autoStartedByQuiz = false;
+                        pauseAudio();
+                    }
+                    updateQuizAudioBtnUI();
+                }
+            });
+            obs.observe(quizModal, { attributes: true, attributeFilter: ['class'] });
+            audio.addEventListener('play', updateQuizAudioBtnUI);
+            audio.addEventListener('playing', updateQuizAudioBtnUI);
+            audio.addEventListener('pause', updateQuizAudioBtnUI);
+        }
     }
 
     if (document.readyState === 'loading') {

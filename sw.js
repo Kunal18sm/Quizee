@@ -1,5 +1,5 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v39';
+const CACHE_NAME = 'quizee-offline-v43';
 
 // Fast core app shell (installs in <300ms so beforeinstallprompt fires immediately)
 const CORE_SHELL_ASSETS = [
@@ -12,9 +12,9 @@ const CORE_SHELL_ASSETS = [
     './tables.html',
     './tasks.html',
     './assets/quizee-theme.css?v=15',
-    './assets/quizee-audio.js?v=2',
+    './assets/quizee-audio.js?v=5',
     './assets/quizee-pwa.js?v=2',
-    './assets/quizee-bottom-bar.css?v=3',
+    './assets/quizee-bottom-bar.css?v=5',
     './assets/quizee-bottom-bar.js?v=5',
     './assets/topic-icons.js?v=1',
     './assets/web_tests.css?v=4.10',
@@ -40,7 +40,7 @@ const BACKGROUND_WARM_ASSETS = [
     './data/fatman_gk_data.js?v=2',
     './data/neetumam_english_data.js?v=1',
     './data/study_tables_data.js',
-    './assets/quzeaudio.mp3',
+    './assets/upbeat_may_jazz.mp3',
     './assets/Vocalise2.mp3'
 ];
 
@@ -90,15 +90,11 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             (async () => {
                 const cache = await caches.open(CACHE_NAME);
-                let cachedResponse = await cache.match(request);
-                if (!cachedResponse) {
-                    const filename = url.pathname.split('/').pop();
-                    cachedResponse = await cache.match(url.pathname) ||
+                const filename = url.pathname.split('/').pop();
+                let cachedResponse = await cache.match(request) ||
+                                     await cache.match(url.pathname) ||
                                      await cache.match('.' + url.pathname) ||
-                                     await cache.match('./assets/' + filename) ||
-                                     await cache.match('./assets/quzeaudio.mp3') ||
-                                     await cache.match('./assets/Vocalise2.mp3');
-                }
+                                     await cache.match('./assets/' + filename);
 
                 const rangeHeader = request.headers.get('range');
                 if (rangeHeader && cachedResponse) {
