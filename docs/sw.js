@@ -1,5 +1,5 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v43';
+const CACHE_NAME = 'quizee-offline-v48';
 
 // Fast core app shell (installs in <300ms so beforeinstallprompt fires immediately)
 const CORE_SHELL_ASSETS = [
@@ -15,7 +15,10 @@ const CORE_SHELL_ASSETS = [
     './assets/quizee-audio.js?v=5',
     './assets/quizee-pwa.js?v=2',
     './assets/quizee-bottom-bar.css?v=5',
-    './assets/quizee-bottom-bar.js?v=5',
+    './assets/quizee-bottom-bar.css?v=7',
+    './assets/quizee-bottom-bar.js?v=6',
+    './assets/quizee-book-reader.css?v=2',
+    './assets/quizee-book-reader.js?v=2',
     './assets/topic-icons.js?v=1',
     './assets/web_tests.css?v=4.10',
     './assets/web_tests.js?v=4.9',
@@ -33,14 +36,13 @@ const CORE_SHELL_ASSETS = [
     './manifest.json'
 ];
 
-// Large curriculum & audio files warmed in background after activation
+// Large curriculum files warmed in background after activation (skip huge MP3 so navigation stays fast)
 const BACKGROUND_WARM_ASSETS = [
     './data/all_questions.js?v=4.6',
     './data/byjus_gk_data.js?v=2',
     './data/fatman_gk_data.js?v=2',
     './data/neetumam_english_data.js?v=1',
     './data/study_tables_data.js',
-    './assets/upbeat_may_jazz.mp3',
     './assets/Vocalise2.mp3'
 ];
 
@@ -135,9 +137,28 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    const isHtmlOrShell = request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.css') || url.pathname.endsWith('.js');
+    const isStaticShell = url.pathname.endsWith('.css') || url.pathname.endsWith('.js');
+    if (isStaticShell) {
+        // Stale-While-Revalidate for instant CSS/JS navigation
+        event.respondWith(
+            caches.open(CACHE_NAME).then((cache) => {
+                return cache.match(request).then((cached) => {
+                    const networkFetch = fetch(request).then((res) => {
+                        if (res && res.status === 200) {
+                            cache.put(request, res.clone());
+                        }
+                        return res;
+                    }).catch(() => cached);
+                    return cached || networkFetch;
+                });
+            })
+        );
+        return;
+    }
 
-    if (isHtmlOrShell) {
+    const isHtmlPage = request.mode === 'navigate' || url.pathname.endsWith('.html');
+
+    if (isHtmlPage) {
         event.respondWith(
             fetch(request)
                 .then((networkResponse) => {

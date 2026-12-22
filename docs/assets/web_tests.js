@@ -27,7 +27,7 @@
         expandedTopics: new Set(),
         selectedMultiCount: 50,
         shuffleQuestions: localStorage.getItem('quizee_order_mode') === 'shuffle',
-        visualsEnabled: localStorage.getItem('quizee_visuals_enabled') !== 'false'
+        visualsEnabled: localStorage.getItem('quizee_visuals_enabled') === 'true'
     };
 
     let activeTest = {
@@ -790,12 +790,37 @@
         renderQuestionTextAndOptions(q);
         prefetchQuestionVisual(q);
 
-        const skipBtn = document.getElementById('btnTestSkip');
-        if (skipBtn) skipBtn.style.display = 'inline-block';
+        const prevBtn = document.getElementById('btnTestPrev');
+        if (prevBtn) {
+            prevBtn.style.display = 'inline-block';
+            prevBtn.disabled = (index === 0);
+        }
 
         const nextBtn = document.getElementById('btnTestNext');
-        if (nextBtn) {
+        const prevReview = activeTest.reviewItems.find(r => r.qNum === index + 1);
+        if (prevReview) {
+            activeTest.isAnswerLocked = true;
+            const allButtons = document.querySelectorAll('.web-option-btn');
+            allButtons.forEach(b => b.disabled = true);
+            if (prevReview.selectedIndex >= 0 && allButtons[prevReview.selectedIndex]) {
+                const chosenBtn = allButtons[prevReview.selectedIndex];
+                chosenBtn.classList.add(prevReview.isCorrect ? 'opt-correct' : 'opt-wrong');
+                const icon = chosenBtn.querySelector('.web-option-feedback-icon');
+                if (icon) icon.textContent = prevReview.isCorrect ? '✓' : '✕';
+            }
+            if (!prevReview.isCorrect && q.correctIndex < allButtons.length) {
+                const correctBtn = allButtons[q.correctIndex];
+                correctBtn.classList.add('opt-correct');
+                const icon = correctBtn.querySelector('.web-option-feedback-icon');
+                if (icon) icon.textContent = '✓';
+            }
+            showQuestionExplanation(q);
+            showQuestionVisual(q);
+            if (nextBtn) nextBtn.disabled = false;
+        } else if (nextBtn) {
             nextBtn.disabled = true;
+        }
+        if (nextBtn) {
             nextBtn.textContent = (index === activeTest.questions.length - 1) ? 'View Results' : 'Next ➔';
         }
 
@@ -849,6 +874,21 @@
             btn.addEventListener('click', () => handleOptionSelected(i));
             optionsBox.appendChild(btn);
         });
+
+        const prevReview = activeTest.reviewItems.find(r => r.qNum === activeTest.currentIndex + 1);
+        if (prevReview) {
+            activeTest.isAnswerLocked = true;
+            const allBtns = optionsBox.querySelectorAll('.web-option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            if (prevReview.selectedIndex >= 0 && allBtns[prevReview.selectedIndex]) {
+                allBtns[prevReview.selectedIndex].classList.add(prevReview.isCorrect ? 'opt-correct' : 'opt-wrong');
+                allBtns[prevReview.selectedIndex].querySelector('.web-option-feedback-icon').textContent = prevReview.isCorrect ? '✓' : '✕';
+            }
+            if (!prevReview.isCorrect && allBtns[q.correctIndex]) {
+                allBtns[q.correctIndex].classList.add('opt-correct');
+                allBtns[q.correctIndex].querySelector('.web-option-feedback-icon').textContent = '✓';
+            }
+        }
     }
 
         function extractEmbeddedEnglishQuestion(q) {
@@ -941,44 +981,14 @@
         showQuestionExplanation(currentQ);
         showQuestionVisual(currentQ);
 
-        const skipBtn = document.getElementById('btnTestSkip');
-        if (skipBtn) skipBtn.style.display = 'none';
-
         const nextBtn = document.getElementById('btnTestNext');
         if (nextBtn) nextBtn.disabled = false;
     }
 
-    function handleSkipQuestion() {
-        if (activeTest.isAnswerLocked) return;
-        activeTest.isAnswerLocked = true;
-
-        const currentQ = activeTest.questions[activeTest.currentIndex];
-        const allButtons = document.querySelectorAll('.web-option-btn');
-        allButtons.forEach(b => b.disabled = true);
-
-        if (currentQ.correctIndex < allButtons.length) {
-            const correctBtn = allButtons[currentQ.correctIndex];
-            correctBtn.classList.add('opt-correct');
-            const icon = correctBtn.querySelector('.web-option-feedback-icon');
-            if (icon) icon.textContent = '✓';
+    function handlePrevQuestion() {
+        if (activeTest.currentIndex > 0) {
+            displayActiveQuestion(activeTest.currentIndex - 1);
         }
-
-        activeTest.reviewItems.push({
-            qNum: activeTest.currentIndex + 1,
-            question: currentQ,
-            selectedIndex: -1,
-            isCorrect: false
-        });
-
-        // Show Formula & Trick explanation card
-        showQuestionExplanation(currentQ);
-        showQuestionVisual(currentQ);
-
-        const skipBtn = document.getElementById('btnTestSkip');
-        if (skipBtn) skipBtn.style.display = 'none';
-
-        const nextBtn = document.getElementById('btnTestNext');
-        if (nextBtn) nextBtn.disabled = false;
     }
 
     function escapeHtml(str) {
@@ -1626,7 +1636,7 @@
     window.toggleTestLanguage = toggleTestLanguage;
     window.toggleAllHindiMode = toggleAllHindiMode;
     window.startPracticeTest = launchWebTest;
-    window.handleSkipQuestion = handleSkipQuestion;
+    window.handlePrevQuestion = handlePrevQuestion;
     window.handleNextQuestion = handleNextQuestion;
 
     window.toggleResultsReview = function () {
@@ -1658,7 +1668,10 @@
             else if (e.key === '2' || e.key === 'b' || e.key === 'B') handleOptionSelected(1);
             else if (e.key === '3' || e.key === 'c' || e.key === 'C') handleOptionSelected(2);
             else if (e.key === '4' || e.key === 'd' || e.key === 'D') handleOptionSelected(3);
-            else if (e.key === 's' || e.key === 'S') handleSkipQuestion();
+            else if (e.key === 'ArrowLeft' && activeTest.currentIndex > 0) {
+                e.preventDefault();
+                handlePrevQuestion();
+            }
         } else {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();

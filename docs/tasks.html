@@ -25,7 +25,7 @@
     <!-- Design System CSS -->
     <link rel="stylesheet" href="assets/web_tests.css?v=4.13">
     <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
-    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=5">
+    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=7">
 
     <style>
         :root {
@@ -696,9 +696,10 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="assets/quizee-book-reader.css?v=2">
 </head>
 <body>
-    <audio id="quizeAudioPlayer" preload="auto">
+    <audio id="quizeAudioPlayer" preload="none">
         <source src="assets/upbeat_may_jazz.mp3" type="audio/mpeg">
         <source src="assets/quzeaudio.mp3" type="audio/mpeg">
         <source src="assets/quzeaudio.mpeg" type="audio/mpeg">
@@ -850,6 +851,8 @@
                 </div>
                 <div class="test-header-right">
                     <span class="test-score-pill" id="webTestScorePill">Score: 0</span>
+                    <button class="btn-test-translate" id="btnTestTranslate" onclick="window.toggleTestLanguage()">अ / A Hindi</button>
+                    <button class="btn-test-translate" id="btnTestAllHindi" onclick="window.toggleAllHindiMode()" title="Auto-translate all next questions to Hindi">All in Hindi</button>
                 </div>
             </div>
             <div class="web-test-progress-bar">
@@ -863,7 +866,7 @@
                 <div class="web-explanation-box" id="webQuestionExplanation" style="display:none;"></div>
             </div>
             <div class="web-test-footer" id="webTestFooter">
-                <button class="btn-test-skip" id="btnTestSkip" onclick="window.handleSkipQuestion()">Skip Question</button>
+                <button class="btn-test-skip" id="btnTestPrev" onclick="window.handlePrevQuestion()" disabled>← Previous</button>
                 <button class="btn-test-next" id="btnTestNext" onclick="window.handleNextQuestion()" disabled>Next Question ➔</button>
             </div>
             <div class="web-test-results-view" id="webTestResultsView">
@@ -910,13 +913,11 @@
             });
         }
     </script>
-    <script src="data/all_questions.js?v=4.6"></script>
-    <script src="data/fatman_gk_data.js?v=2"></script>
-    <script src="data/neetumam_english_data.js?v=1"></script>
     <script src="assets/topic-icons.js?v=1"></script>
     <script src="assets/quizee-audio.js?v=5"></script>
     <script src="assets/quizee-pwa.js?v=2"></script>
-    <script src="assets/quizee-bottom-bar.js?v=5"></script>
-    <script src="assets/tasks_portal.js?v=3"></script>
+    <script src="assets/quizee-bottom-bar.js?v=6"></script>
+    <script src="assets/tasks_portal.js?v=6"></script>
+    <script src="assets/quizee-book-reader.js?v=2"></script>
 </body>
 </html>

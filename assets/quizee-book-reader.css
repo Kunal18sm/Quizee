@@ -1,0 +1,210 @@
+/* =========================================================
+   QUIZEE BOOK PAGE READER MODAL ("See in Book")
+   ========================================================= */
+
+.btn-see-book {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--card-border-strong, rgba(255, 255, 255, 0.12));
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-secondary, #a1a1aa);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-see-book:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: var(--text-main, #f4f4f5);
+}
+
+.qbr-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    background: rgba(10, 10, 12, 0.92);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+
+.qbr-overlay.active {
+    display: flex;
+}
+
+.qbr-window {
+    width: 100%;
+    max-width: 920px;
+    height: 92vh;
+    background: #141416;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.qbr-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+}
+
+.qbr-title-wrap {
+    min-width: 0;
+    flex: 1 1 200px;
+}
+
+.qbr-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f4f4f5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.qbr-subtitle {
+    font-size: 11.5px;
+    color: #9ca3af;
+    font-family: var(--font-mono, monospace);
+    margin-top: 2px;
+}
+
+.qbr-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.qbr-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qbr-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.qbr-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.qbr-btn-close {
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.1);
+}
+
+.qbr-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    overflow-x: auto;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.015);
+    scrollbar-width: thin;
+}
+
+.qbr-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #9ca3af;
+    font-size: 12px;
+    font-family: var(--font-mono, monospace);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.qbr-pill.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #38bdf8;
+    font-weight: 700;
+}
+
+.qbr-body {
+    flex: 1;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y pinch-zoom;
+    padding: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: #0c0c0e;
+}
+
+.qbr-body.is-zoomed {
+    justify-content: flex-start;
+}
+
+.qbr-img {
+    width: 100%;
+    max-width: 780px;
+    height: auto;
+    flex-shrink: 0;
+    border-radius: 6px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+    background: #1f2937;
+    transition: max-width 0.1s ease-out;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.qbr-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
+}
+
+@media (max-width: 640px) {
+    .qbr-overlay {
+        padding: 0;
+    }
+    .qbr-window {
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+    }
+    .qbr-body {
+        padding: 8px;
+    }
+}

@@ -28,7 +28,7 @@
         expandedSets: new Set(),
         selectedMultiCount: 50,
         shuffleQuestions: localStorage.getItem('fatman_order_mode') === 'shuffle',
-        visualsEnabled: localStorage.getItem('quizee_visuals_enabled') !== 'false'
+        visualsEnabled: localStorage.getItem('quizee_visuals_enabled') === 'true'
     };
 
     let activeTest = {
@@ -368,6 +368,9 @@
                         <button type="button" class="btn-topic-drill" data-action="set30" data-setnum="${s.setNumber}">
                             ${DRILL_SIZE} Qs Drill
                         </button>
+                        <button type="button" class="btn-see-book" data-action="seeBook" data-setnum="${s.setNumber}">
+                            See in Book
+                        </button>
                     </div>
 
                     <div class="topic-sets-container" id="fatman_sets_box_${s.setNumber}" style="display:${isExp ? 'flex' : 'none'};">
@@ -415,6 +418,21 @@
             btn.addEventListener('click', () => {
                 const num = parseInt(btn.getAttribute('data-setnum'), 10);
                 startFatmanSet(num, true);
+            });
+        });
+
+        grid.querySelectorAll('[data-action="seeBook"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                const s = allSets.find(x => x.setNumber === num);
+                if (!s || !window.QuizeeBookReader) return;
+                const topicsList = (s.topics && s.topics.length > 0) ? s.topics : [s.subject];
+                window.QuizeeBookReader.open({
+                    book: 'fatman',
+                    title: `Set ${String(s.setNumber).padStart(2, '0')} · ${topicsList.slice(0, 2).join(', ')}`,
+                    startPage: s.bookPageStart,
+                    endPage: s.bookPageEnd
+                });
             });
         });
 
@@ -743,8 +761,11 @@
             visualBox.innerHTML = '';
         }
 
-        const skipBtn = document.getElementById('btnTestSkip');
-        if (skipBtn) skipBtn.style.display = 'inline-block';
+        const prevBtn = document.getElementById('btnTestPrev');
+        if (prevBtn) {
+            prevBtn.style.display = 'inline-block';
+            prevBtn.disabled = (idx === 0);
+        }
 
         const nextBtn = document.getElementById('btnTestNext');
         if (nextBtn) {
@@ -754,6 +775,28 @@
 
         renderQuestionTextAndOptions(currentQ);
         prefetchQuestionVisual(currentQ);
+
+        const prevReview = activeTest.reviewItems.find(r => r.qNum === idx + 1);
+        if (prevReview) {
+            activeTest.isAnswerLocked = true;
+            const allButtons = document.querySelectorAll('#webOptionsContainer .web-option-btn');
+            allButtons.forEach(b => b.disabled = true);
+            if (prevReview.selectedIndex >= 0 && allButtons[prevReview.selectedIndex]) {
+                const chosenBtn = allButtons[prevReview.selectedIndex];
+                chosenBtn.classList.add(prevReview.isCorrect ? 'opt-correct' : 'opt-wrong');
+                const icon = chosenBtn.querySelector('.web-option-feedback-icon');
+                if (icon) icon.textContent = prevReview.isCorrect ? '✓' : '✕';
+            }
+            if (!prevReview.isCorrect && currentQ.correctIndex < allButtons.length) {
+                const correctBtn = allButtons[currentQ.correctIndex];
+                correctBtn.classList.add('opt-correct');
+                const icon = correctBtn.querySelector('.web-option-feedback-icon');
+                if (icon) icon.textContent = '✓';
+            }
+            showQuestionExplanation(currentQ);
+            showQuestionVisual(currentQ);
+            if (nextBtn) nextBtn.disabled = false;
+        }
 
         if (activeTest.isHindiMode || activeTest.allHindiMode) {
             ensureQuestionTranslated(currentQ, idx);
@@ -794,6 +837,21 @@
             btn.addEventListener('click', () => handleOptionSelected(i));
             optionsBox.appendChild(btn);
         });
+
+        const prevReview = activeTest.reviewItems.find(r => r.qNum === activeTest.currentIndex + 1);
+        if (prevReview) {
+            activeTest.isAnswerLocked = true;
+            const allBtns = optionsBox.querySelectorAll('.web-option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            if (prevReview.selectedIndex >= 0 && allBtns[prevReview.selectedIndex]) {
+                allBtns[prevReview.selectedIndex].classList.add(prevReview.isCorrect ? 'opt-correct' : 'opt-wrong');
+                allBtns[prevReview.selectedIndex].querySelector('.web-option-feedback-icon').textContent = prevReview.isCorrect ? '✓' : '✕';
+            }
+            if (!prevReview.isCorrect && allBtns[currentQ.correctIndex]) {
+                allBtns[currentQ.correctIndex].classList.add('opt-correct');
+                allBtns[currentQ.correctIndex].querySelector('.web-option-feedback-icon').textContent = '✓';
+            }
+        }
     }
 
     function handleOptionSelected(selectedIndex) {
@@ -844,46 +902,14 @@
         showQuestionExplanation(currentQ);
         showQuestionVisual(currentQ);
 
-        const skipBtn = document.getElementById('btnTestSkip');
-        if (skipBtn) skipBtn.style.display = 'none';
         const nextBtn = document.getElementById('btnTestNext');
         if (nextBtn) nextBtn.disabled = false;
     }
 
-    window.handleSkipQuestion = function () {
-        if (activeTest.isAnswerLocked) return;
-        activeTest.isAnswerLocked = true;
-
-        const currentQ = activeTest.questions[activeTest.currentIndex];
-        const allButtons = document.querySelectorAll('#webOptionsContainer .web-option-btn');
-        allButtons.forEach(b => b.disabled = true);
-
-        if (currentQ.correctIndex < allButtons.length) {
-            const correctBtn = allButtons[currentQ.correctIndex];
-            correctBtn.classList.add('opt-correct');
-            const icon = correctBtn.querySelector('.web-option-feedback-icon');
-            if (icon) icon.textContent = '✓';
+    window.handlePrevQuestion = function () {
+        if (activeTest.currentIndex > 0) {
+            displayActiveQuestion(activeTest.currentIndex - 1);
         }
-
-        if (activeTest.recordAttempts) {
-            recordQuestionAttempt(currentQ, isCorrect);
-        }
-
-        activeTest.reviewItems.push({
-            qNum: activeTest.currentIndex + 1,
-            qIndex: activeTest.currentIndex,
-            question: currentQ,
-            selectedIndex: -1,
-            isCorrect: false
-        });
-
-        showQuestionExplanation(currentQ);
-        showQuestionVisual(currentQ);
-
-        const skipBtn = document.getElementById('btnTestSkip');
-        if (skipBtn) skipBtn.style.display = 'none';
-        const nextBtn = document.getElementById('btnTestNext');
-        if (nextBtn) nextBtn.disabled = false;
     };
 
     function buildAnswerQueries(q) {
@@ -1523,12 +1549,16 @@
                 return;
             }
             const k = e.key.toLowerCase();
+            if (e.key === 'ArrowLeft' && activeTest.currentIndex > 0) {
+                e.preventDefault();
+                window.handlePrevQuestion();
+                return;
+            }
             if (!activeTest.isAnswerLocked) {
                 if (k === '1' || k === 'a') handleOptionSelected(0);
                 else if (k === '2' || k === 'b') handleOptionSelected(1);
                 else if (k === '3' || k === 'c') handleOptionSelected(2);
                 else if (k === '4' || k === 'd') handleOptionSelected(3);
-                else if (k === 's') window.handleSkipQuestion();
             } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
                 e.preventDefault();
                 window.handleNextQuestion();

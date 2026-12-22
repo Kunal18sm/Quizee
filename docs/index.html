@@ -1459,13 +1459,13 @@
 }
 </style>
     <link rel="stylesheet" href="assets/web_tests.css?v=4.13">
-    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=5">
+    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=7">
     <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
 </head>
 <body>
 
     <!-- Hidden Native Audio Player -->
-    <audio id="quizeAudioPlayer" preload="auto">
+    <audio id="quizeAudioPlayer" preload="none">
         <source src="assets/upbeat_may_jazz.mp3" type="audio/mpeg">
         <source src="assets/quzeaudio.mp3" type="audio/mpeg">
         <source src="assets/quzeaudio.mpeg" type="audio/mpeg">
@@ -1622,7 +1622,7 @@
                     <button type="button" class="portal-order-btn active" id="portalOrderSeq" onclick="window.setPortalOrder(false)" title="Questions in sequence">Line-wise</button>
                     <button type="button" class="portal-order-btn" id="portalOrderShuf" onclick="window.setPortalOrder(true)" title="Shuffle questions randomly">Shuffle</button>
                 </div>
-                <button type="button" class="portal-order-toggle is-on" id="portalVisualToggle" onclick="window.togglePortalVisuals()" title="Show or hide visual images after answering">Visuals: ON</button>
+                <button type="button" class="portal-order-toggle" id="portalVisualToggle" onclick="window.togglePortalVisuals()" title="Show or hide visual images after answering">Visuals: OFF</button>
             </div>
 
             <!-- Topics Grid Container -->
@@ -1702,7 +1702,7 @@
 
             <!-- Active Test Footer Action Bar -->
             <div class="web-test-footer" id="webTestFooter">
-                <button class="btn-test-skip" id="btnTestSkip" onclick="window.handleSkipQuestion()">Skip Question</button>
+                <button class="btn-test-skip" id="btnTestPrev" onclick="window.handlePrevQuestion()" disabled>← Previous</button>
                 <button class="btn-test-next" id="btnTestNext" onclick="window.handleNextQuestion()" disabled>Next Question ➔</button>
             </div>
 
@@ -1767,7 +1767,7 @@
     <!-- Question Banks & Engine Scripts -->
     <script src="data/all_questions.js?v=4.6"></script>
     <script src="assets/topic-icons.js?v=1"></script>
-    <script src="assets/web_tests.js?v=5.1"></script>
+    <script src="assets/web_tests.js?v=5.2"></script>
     <!-- Mobile Navigation Drawer Toggle Script -->
     <script>
         (function() {
@@ -1874,7 +1874,7 @@
     <!-- Quizee Audio Player Controller -->
     <script src="assets/quizee-audio.js?v=5"></script>
     <script src="assets/quizee-pwa.js?v=2"></script>
-    <script src="assets/quizee-bottom-bar.js?v=5"></script></script>
+    <script src="assets/quizee-bottom-bar.js?v=6"></script></script>
 
 </body>
 </html>

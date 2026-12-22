@@ -26,10 +26,11 @@
     <link rel="stylesheet" href="assets/web_tests.css?v=4.13">
     <link rel="stylesheet" href="assets/quizee-theme.css?v=15">
     <link rel="stylesheet" href="assets/fatman_gk.css?v=5">
-    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=5">
+    <link rel="stylesheet" href="assets/quizee-bottom-bar.css?v=7">
+    <link rel="stylesheet" href="assets/quizee-book-reader.css?v=2">
 </head>
 <body>
-    <audio id="quizeAudioPlayer" preload="auto">
+    <audio id="quizeAudioPlayer" preload="none">
         <source src="assets/upbeat_may_jazz.mp3" type="audio/mpeg">
         <source src="assets/quzeaudio.mp3" type="audio/mpeg">
         <source src="assets/quzeaudio.mpeg" type="audio/mpeg">
@@ -113,7 +114,7 @@
                     <button type="button" class="portal-order-btn active" id="fatmanOrderSeq" onclick="window.setFatmanOrder(false)" title="Questions in book sequence">Line-wise</button>
                     <button type="button" class="portal-order-btn" id="fatmanOrderShuf" onclick="window.setFatmanOrder(true)" title="Shuffle questions randomly">Shuffle</button>
                 </div>
-                <button type="button" class="portal-order-toggle is-on" id="fatmanVisualToggle" onclick="window.toggleFatmanVisuals()" title="Show or hide visual images after answering">Visuals: ON</button>
+                <button type="button" class="portal-order-toggle" id="fatmanVisualToggle" onclick="window.toggleFatmanVisuals()" title="Show or hide visual images after answering">Visuals: OFF</button>
             </div>
 
             <!-- Sets Grid Container -->
@@ -190,7 +191,7 @@
 
             <!-- Active Test Footer -->
             <div class="web-test-footer" id="webTestFooter">
-                <button class="btn-test-skip" id="btnTestSkip" onclick="window.handleSkipQuestion()">Skip Question</button>
+                <button class="btn-test-skip" id="btnTestPrev" onclick="window.handlePrevQuestion()" disabled>← Previous</button>
                 <button class="btn-test-next" id="btnTestNext" onclick="window.handleNextQuestion()" disabled>Next Question ➔</button>
             </div>
 
@@ -254,7 +255,7 @@
 
     <script src="data/fatman_gk_data.js?v=2"></script>
     <script src="assets/topic-icons.js?v=1"></script>
-    <script src="assets/fatman_gk.js?v=6"></script>
+    <script src="assets/fatman_gk.js?v=9"></script>
     <script>
         const fToggleBtn = document.getElementById('fatmanMobileToggle');
         const fDrawer = document.getElementById('fatmanMobileDrawer');
@@ -267,6 +268,7 @@
     </script>
     <script src="assets/quizee-audio.js?v=5"></script>
     <script src="assets/quizee-pwa.js?v=2"></script>
-    <script src="assets/quizee-bottom-bar.js?v=5"></script></script>
+    <script src="assets/quizee-bottom-bar.js?v=6"></script></script>
+    <script src="assets/quizee-book-reader.js?v=2"></script>
 </body>
 </html>

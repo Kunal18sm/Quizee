@@ -2,11 +2,21 @@
    QUIZEE SHARED BOTTOM BAR & ADD-TO-TASK MODULE
    ========================================================= */
 
+html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+}
+
 body {
     padding-bottom: 72px !important;
 }
 
 /* Ensure floating multi-select docks sit cleanly above the bottom bar */
+.web-multi-dock,
+.quizee-bottom-bar {
+    will-change: transform;
+}
+
 .web-multi-dock {
     bottom: 74px !important;
 }
@@ -172,4 +182,63 @@ body {
 
 .quizee-music-popover {
     z-index: 10050 !important;
+}
+
+/* Smooth scrolling & zero accidental text selection on touch long-press */
+.web-topic-card {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    content-visibility: auto;
+    contain-intrinsic-size: 170px;
+}
+
+/* Clean inline controls bar on desktop/tablet, stacked full-width on mobile */
+.portal-controls-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+}
+
+.portal-controls-bar .portal-search-box {
+    flex: 1 1 auto !important;
+    max-width: 480px;
+    min-width: 0;
+}
+
+.portal-controls-bar .portal-order-group,
+.portal-controls-bar .portal-order-toggle {
+    flex-shrink: 0;
+}
+
+@media (max-width: 680px) {
+    .portal-controls-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    .portal-controls-bar .portal-search-box {
+        max-width: none !important;
+        width: 100% !important;
+    }
+
+    .portal-controls-bar .portal-order-group {
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+    }
+
+    .portal-controls-bar .portal-order-btn {
+        width: 100% !important;
+        justify-content: center !important;
+        text-align: center !important;
+    }
+
+    .portal-controls-bar .portal-order-toggle {
+        width: 100% !important;
+        text-align: center !important;
+    }
 }

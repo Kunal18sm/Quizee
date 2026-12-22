@@ -38,6 +38,32 @@
             .replace(/'/g, '&#039;');
     }
 
+    const loadedScripts = {};
+    function loadScriptOnce(src) {
+        if (loadedScripts[src]) return loadedScripts[src];
+        loadedScripts[src] = new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.async = true;
+            s.onload = () => resolve(true);
+            s.onerror = () => resolve(false);
+            document.body.appendChild(s);
+        });
+        return loadedScripts[src];
+    }
+
+    async function ensureDataLoadedForTasks(tasks) {
+        const jobs = [];
+        const needHome = tasks.some(t => t.source === 'home' || (t.id && t.id.startsWith('home_')));
+        const needFatman = tasks.some(t => t.source === 'fatman' || (t.id && t.id.startsWith('fatman_')));
+        const needNeetu = tasks.some(t => t.source === 'neetu' || (t.id && t.id.startsWith('neetu_')));
+
+        if (needHome && !window.QUIZEE_ALL_QUESTIONS) jobs.push(loadScriptOnce('data/all_questions.js?v=4.6'));
+        if (needFatman && !window.FATMAN_GK_DATA) jobs.push(loadScriptOnce('data/fatman_gk_data.js?v=2'));
+        if (needNeetu && !window.NEETUMAM_ENGLISH_DATA) jobs.push(loadScriptOnce('data/neetumam_english_data.js?v=1'));
+        if (jobs.length > 0) await Promise.all(jobs);
+    }
+
     function shuffleArray(arr) {
         const copy = arr.slice();
         for (let i = copy.length - 1; i > 0; i--) {
@@ -132,7 +158,10 @@
                         sets,
                         allQuestions: qList,
                         source: 'fatman',
-                        setNumber: s.setNumber
+                        setNumber: s.setNumber,
+                        bookPages: s.bookPages,
+                        bookPageStart: s.bookPageStart,
+                        bookPageEnd: s.bookPageEnd
                     };
                 }
             }
@@ -167,7 +196,10 @@
                         sets,
                         allQuestions: qList,
                         source: 'neetu',
-                        setNumber: s.setNumber
+                        setNumber: s.setNumber,
+                        bookPages: s.bookPages,
+                        bookPageStart: s.bookPageStart,
+                        bookPageEnd: s.bookPageEnd
                     };
                 }
             }
@@ -184,7 +216,7 @@
         return { done, score, total };
     }
 
-    function renderTasksPortal() {
+    async function renderTasksPortal() {
         const container = document.getElementById('quizTasksQueueSection');
         if (!container || !window.QuizeeTasks) return;
 
@@ -207,9 +239,11 @@
                     <p style="margin:0; color:var(--text-secondary); font-size:13.5px;">Long-press or check any quiz topic on Home, Fatman GK, or Neetu Mam English and tap <b>+ Add to Task</b>.</p>
                 </div>
             `;
+            updateTasksDockUI();
             return;
         }
 
+        await ensureDataLoadedForTasks(tasks);
         const resolvedList = tasks.map(t => resolveTaskData(t)).filter(Boolean);
         resolvedCache = resolvedList;
         // Clean stale selected IDs
@@ -269,6 +303,10 @@
                                 <button type="button" class="btn-topic-drill" data-action="topicDrill" data-taskid="${escapeHtml(task.id)}">
                                     ${drillSize} Qs Drill (${allQuestions.length})
                                 </button>
+                                ${(item.source === 'fatman' || item.source === 'neetu') && item.bookPageStart ? `
+                                <button type="button" class="btn-see-book" data-action="seeBook" data-taskid="${escapeHtml(task.id)}">
+                                    See in Book
+                                </button>` : ''}
                             </div>
 
                             <div class="topic-sets-container" id="task_sets_${escapeHtml(task.id)}" style="display:${isExp ? 'flex' : 'none'};">
@@ -335,6 +373,19 @@
                 if (!item) return;
                 const picked = shuffleArray(item.allQuestions).slice(0, item.drillSize);
                 launchModal(picked, item.title, `${picked.length} Qs Drill (Random)`, null, item.source, item.setNumber, false);
+            });
+        });
+
+        document.querySelectorAll('#tasksTopicsGrid [data-action="seeBook"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = map[btn.getAttribute('data-taskid')];
+                if (!item || !window.QuizeeBookReader) return;
+                window.QuizeeBookReader.open({
+                    book: item.source === 'neetu' ? 'neetu' : 'fatman',
+                    title: item.title,
+                    startPage: item.bookPageStart,
+                    endPage: item.bookPageEnd
+                });
             });
         });
 
@@ -442,6 +493,7 @@
         document.getElementById('webTestResultsView').style.display = 'none';
         document.getElementById('webTestHeaderTitle').textContent = title;
         document.getElementById('webTestScorePill').textContent = 'Score: 0';
+        syncHindiButtonsUI();
         displayQuestion(0);
     }
 
@@ -458,18 +510,48 @@
         expBox.style.display = 'none';
         expBox.innerHTML = '';
 
-        document.getElementById('btnTestSkip').style.display = 'inline-block';
+        const prevBtn = document.getElementById('btnTestPrev');
+        if (prevBtn) {
+            prevBtn.style.display = 'inline-block';
+            prevBtn.disabled = (idx === 0);
+        }
         const nextBtn = document.getElementById('btnTestNext');
         nextBtn.disabled = true;
         nextBtn.textContent = (idx === total - 1) ? 'Finish Test ✓' : 'Next Question ➔';
 
         renderQAndOpts(q);
+
+        const prevReview = activeTest.reviewItems.find(r => r.qNum === idx + 1);
+        if (prevReview) {
+            activeTest.isAnswerLocked = true;
+            const btns = document.querySelectorAll('#webOptionsContainer .web-option-btn');
+            btns.forEach(b => b.disabled = true);
+            if (prevReview.selectedIndex >= 0 && btns[prevReview.selectedIndex]) {
+                btns[prevReview.selectedIndex].classList.add(prevReview.isCorrect ? 'opt-correct' : 'opt-wrong');
+                btns[prevReview.selectedIndex].querySelector('.web-option-feedback-icon').textContent = prevReview.isCorrect ? '✓' : '✕';
+            }
+            if (!prevReview.isCorrect && btns[q.correctIndex]) {
+                btns[q.correctIndex].classList.add('opt-correct');
+                btns[q.correctIndex].querySelector('.web-option-feedback-icon').textContent = '✓';
+            }
+            showExplanation(q);
+            nextBtn.disabled = false;
+        }
+
+        if (activeTest.isHindiMode || activeTest.allHindiMode) {
+            ensureQuestionTranslated(q, idx, false);
+            const nextQ = activeTest.questions[idx + 1];
+            if (nextQ && !translationCache[nextQ.id]) {
+                ensureQuestionTranslated(nextQ, idx + 1, true);
+            }
+        }
     }
 
     function renderQAndOpts(q) {
         const qTextEl = document.getElementById('webQuestionText');
         const optsBox = document.getElementById('webOptionsContainer');
-        const tr = activeTest.isHindiMode && translationCache[q.id];
+        const qKey = q.id || `${activeTest.currentIndex}_${q.question.slice(0, 24)}`;
+        const tr = activeTest.isHindiMode && translationCache[qKey];
         qTextEl.textContent = tr ? tr.question : q.question;
         const opts = tr ? tr.options : q.options;
 
@@ -487,6 +569,21 @@
             btn.addEventListener('click', () => handleOption(i));
             optsBox.appendChild(btn);
         });
+
+        const prevReview = activeTest.reviewItems.find(r => r.qNum === activeTest.currentIndex + 1);
+        if (prevReview) {
+            activeTest.isAnswerLocked = true;
+            const btns = optsBox.querySelectorAll('.web-option-btn');
+            btns.forEach(b => b.disabled = true);
+            if (prevReview.selectedIndex >= 0 && btns[prevReview.selectedIndex]) {
+                btns[prevReview.selectedIndex].classList.add(prevReview.isCorrect ? 'opt-correct' : 'opt-wrong');
+                btns[prevReview.selectedIndex].querySelector('.web-option-feedback-icon').textContent = prevReview.isCorrect ? '✓' : '✕';
+            }
+            if (!prevReview.isCorrect && btns[q.correctIndex]) {
+                btns[q.correctIndex].classList.add('opt-correct');
+                btns[q.correctIndex].querySelector('.web-option-feedback-icon').textContent = '✓';
+            }
+        }
     }
 
     function handleOption(selIdx) {
@@ -517,29 +614,21 @@
 
         activeTest.reviewItems.push({ qNum: activeTest.currentIndex + 1, question: q, selectedIndex: selIdx, isCorrect });
         showExplanation(q);
-        document.getElementById('btnTestSkip').style.display = 'none';
         document.getElementById('btnTestNext').disabled = false;
     }
 
-    window.handleSkipQuestion = function () {
-        if (activeTest.isAnswerLocked) return;
-        activeTest.isAnswerLocked = true;
-        const q = activeTest.questions[activeTest.currentIndex];
-        const btns = document.querySelectorAll('#webOptionsContainer .web-option-btn');
-        btns.forEach(b => b.disabled = true);
-        if (btns[q.correctIndex]) {
-            btns[q.correctIndex].classList.add('opt-correct');
-            btns[q.correctIndex].querySelector('.web-option-feedback-icon').textContent = '✓';
+    window.handlePrevQuestion = function () {
+        if (activeTest.currentIndex > 0) {
+            displayQuestion(activeTest.currentIndex - 1);
         }
-        activeTest.reviewItems.push({ qNum: activeTest.currentIndex + 1, question: q, selectedIndex: -1, isCorrect: false });
-        showExplanation(q);
-        document.getElementById('btnTestSkip').style.display = 'none';
-        document.getElementById('btnTestNext').disabled = false;
     };
 
     function showExplanation(q) {
         const expBox = document.getElementById('webQuestionExplanation');
         if (!q.explanation) { expBox.style.display = 'none'; return; }
+        const qKey = q.id || `${activeTest.currentIndex}_${q.question.slice(0, 24)}`;
+        const tr = activeTest.isHindiMode && translationCache[qKey] && translationCache[qKey].explanation;
+        const expText = tr || q.explanation;
         expBox.innerHTML = `
             <div class="active-explanation-card">
                 <div class="active-exp-header">
@@ -547,12 +636,93 @@
                     <span class="active-exp-pill">${q.bookPage ? `Page ${q.bookPage}` : 'Explanation'}</span>
                 </div>
                 <div class="active-exp-content">
-                    <div class="exp-bullet-row"><div class="exp-text">${escapeHtml(q.explanation)}</div></div>
+                    <div class="exp-bullet-row"><div class="exp-text">${escapeHtml(expText)}</div></div>
                 </div>
             </div>
         `;
         expBox.style.display = 'block';
     }
+
+    async function fetchGoogleTranslate(text) {
+        try {
+            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hi&dt=t&q=${encodeURIComponent(text)}`;
+            const res = await fetch(url);
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data[0]) return data[0].map(s => s[0]).join('');
+            }
+        } catch (e) {}
+        return text;
+    }
+
+    function syncHindiButtonsUI() {
+        const btn = document.getElementById('btnTestTranslate');
+        if (btn) {
+            btn.classList.toggle('active-hindi', activeTest.isHindiMode);
+            btn.textContent = activeTest.isHindiMode ? 'A / अ English' : 'अ / A Hindi';
+        }
+        const allBtn = document.getElementById('btnTestAllHindi');
+        if (allBtn) {
+            allBtn.classList.toggle('active-hindi', activeTest.allHindiMode);
+        }
+    }
+
+    async function ensureQuestionTranslated(q, targetIndex, isPrefetch) {
+        if (!q) return;
+        const qKey = q.id || `${targetIndex}_${q.question.slice(0, 24)}`;
+        if (!translationCache[qKey]) {
+            const btn = document.getElementById('btnTestTranslate');
+            try {
+                if (!isPrefetch && btn && activeTest.currentIndex === targetIndex) {
+                    btn.textContent = 'Translating...';
+                }
+                const [trQ, trOpts, trExp] = await Promise.all([
+                    fetchGoogleTranslate(q.question),
+                    Promise.all((q.options || []).map(o => fetchGoogleTranslate(o))),
+                    q.explanation ? fetchGoogleTranslate(q.explanation) : Promise.resolve('')
+                ]);
+                translationCache[qKey] = { question: trQ, options: trOpts, explanation: trExp };
+            } catch (e) {}
+        }
+        if (!isPrefetch && activeTest.isOpen && activeTest.currentIndex === targetIndex && (activeTest.isHindiMode || activeTest.allHindiMode)) {
+            syncHindiButtonsUI();
+            renderQAndOpts(q);
+            const expBox = document.getElementById('webQuestionExplanation');
+            if (expBox && expBox.style.display !== 'none') showExplanation(q);
+        }
+    }
+
+    window.toggleTestLanguage = async function () {
+        activeTest.isHindiMode = !activeTest.isHindiMode;
+        if (!activeTest.isHindiMode) activeTest.allHindiMode = false;
+        syncHindiButtonsUI();
+        const q = activeTest.questions[activeTest.currentIndex];
+        if (!q) return;
+        if (activeTest.isHindiMode) {
+            await ensureQuestionTranslated(q, activeTest.currentIndex, false);
+        } else {
+            renderQAndOpts(q);
+            const expBox = document.getElementById('webQuestionExplanation');
+            if (expBox && expBox.style.display !== 'none') showExplanation(q);
+        }
+    };
+
+    window.toggleAllHindiMode = async function () {
+        activeTest.allHindiMode = !activeTest.allHindiMode;
+        activeTest.isHindiMode = activeTest.allHindiMode;
+        syncHindiButtonsUI();
+        const q = activeTest.questions[activeTest.currentIndex];
+        if (!q) return;
+        if (activeTest.allHindiMode) {
+            await ensureQuestionTranslated(q, activeTest.currentIndex, false);
+            const nextQ = activeTest.questions[activeTest.currentIndex + 1];
+            if (nextQ) ensureQuestionTranslated(nextQ, activeTest.currentIndex + 1, true);
+        } else {
+            renderQAndOpts(q);
+            const expBox = document.getElementById('webQuestionExplanation');
+            if (expBox && expBox.style.display !== 'none') showExplanation(q);
+        }
+    };
 
     window.handleNextQuestion = function () {
         if (activeTest.currentIndex + 1 < activeTest.questions.length) {

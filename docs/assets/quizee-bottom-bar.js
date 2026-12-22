@@ -173,22 +173,37 @@
             pressTimer = setTimeout(() => {
                 if (!activeCard) return;
                 longPressed = true;
+                if (window.getSelection) {
+                    try { window.getSelection().removeAllRanges(); } catch (err) {}
+                }
                 cb.checked = !cb.checked;
                 cb.dispatchEvent(new Event('change', { bubbles: true }));
                 if (navigator.vibrate) {
                     try { navigator.vibrate(25); } catch (err) {}
                 }
-            }, 450);
+            }, 380);
         }, { passive: true });
 
         document.addEventListener('pointermove', (e) => {
             if (!pressTimer) return;
-            if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+            if (Math.abs(e.clientX - startX) > 14 || Math.abs(e.clientY - startY) > 14) {
                 clearTimeout(pressTimer);
                 pressTimer = null;
                 activeCard = null;
             }
         }, { passive: true });
+
+        document.addEventListener('contextmenu', (e) => {
+            if (activeCard || longPressed) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('selectstart', (e) => {
+            if (activeCard || longPressed) {
+                e.preventDefault();
+            }
+        });
 
         const cancelPress = () => {
             clearTimeout(pressTimer);
