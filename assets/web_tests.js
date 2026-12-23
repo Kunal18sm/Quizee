@@ -258,7 +258,12 @@
         const grid = document.getElementById('portalTopicsGrid');
         if (!grid) return;
 
-        const filtered = getFilteredTopics();
+        const filtered = getFilteredTopics().slice().sort((a, b) => {
+            if (!window.QuizeeStars) return 0;
+            const sa = window.QuizeeStars.getStars(`${a.displayName} ${a.subjectName || ''}`);
+            const sb = window.QuizeeStars.getStars(`${b.displayName} ${b.subjectName || ''}`);
+            return sb - sa;
+        });
 
         if (filtered.length === 0) {
             grid.innerHTML = `
@@ -325,7 +330,10 @@
                             <div class="topic-card-title">${t.displayName}</div>
                             <div class="topic-card-meta">${t.totalQuestions} Questions · ${t.sets.length} Sets</div>
                         </div>
-                        <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
+                        <div class="topic-card-right-badges">
+                            <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
+                            ${window.QuizeeStars ? window.QuizeeStars.renderStarBadge(window.QuizeeStars.getStars(`${t.displayName} ${t.subjectName || ''}`)) : ''}
+                        </div>
                     </div>
 
                     <div class="topic-progress-track">

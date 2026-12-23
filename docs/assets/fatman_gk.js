@@ -258,7 +258,12 @@
         const grid = document.getElementById('fatmanTopicsGrid');
         if (!grid) return;
 
-        const filtered = getFilteredSets();
+        const filtered = getFilteredSets().slice().sort((a, b) => {
+            if (!window.QuizeeStars) return 0;
+            const sa = window.QuizeeStars.getStars((a.topics || []).join(' '));
+            const sb = window.QuizeeStars.getStars((b.topics || []).join(' '));
+            return sb - sa;
+        });
 
         if (filtered.length === 0) {
             grid.innerHTML = `
@@ -354,7 +359,10 @@
                             <div class="topic-card-title">${escapeHtml(cardTitle)}</div>
                             <div class="topic-card-meta">Pages ${s.bookPages} (${s.pageCount} pgs) · ${totalQs} Qs · ${subsets.length} Subsets</div>
                         </div>
-                        <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
+                        <div class="topic-card-right-badges">
+                            <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
+                            ${window.QuizeeStars ? window.QuizeeStars.renderStarBadge(window.QuizeeStars.getStars(topicsList.join(' '))) : ''}
+                        </div>
                     </div>
 
                     <div class="topic-progress-track">
