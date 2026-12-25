@@ -181,6 +181,20 @@
     body.theme-day .golden-revenge-hud {
       background: linear-gradient(135deg, rgba(254, 243, 199, 0.97), rgba(255, 255, 255, 0.96)) !important;
     }
+    body.force-landscape {
+      position: fixed;
+      top: 0;
+      left: 100vw;
+      width: 100vh !important;
+      height: 100vw !important;
+      transform: rotate(90deg);
+      transform-origin: top left;
+      overflow: hidden;
+    }
+    body.force-landscape #game-canvas {
+      width: 100vh !important;
+      height: 100vw !important;
+    }
   </style>
 </head>
 <body class="theme-day">
@@ -194,9 +208,14 @@
     <p class="text-sm text-slate-300 mt-2 max-w-xs leading-relaxed">
       Landscape mode mein poora 3D arena aur saare 4 options (A, B, C, D) bilkul saaf dikhenge!
     </p>
-    <button id="btn-dismiss-portrait" type="button" class="mt-6 px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white border border-white/20">
-      Continue Anyway
-    </button>
+    <div class="flex flex-col gap-2.5 mt-6 w-full max-w-xs">
+      <button id="btn-force-landscape" type="button" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-extrabold text-white shadow-lg active:scale-95 transition">
+        🔄 Rotate to Landscape
+      </button>
+      <button id="btn-dismiss-portrait" type="button" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white border border-white/20">
+        Continue Anyway
+      </button>
+    </div>
   </div>
 
   <!-- WebGL Error Fallback (Hidden unless WebGL fails) -->
@@ -221,6 +240,9 @@
       </button>
       <button id="btn-open-import" type="button" title="Load Custom JSON MCQs" aria-label="Load Custom JSON MCQs" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm hover:scale-105 active:scale-95 transition">
         📥
+      </button>
+      <button id="btn-hud-rotate" type="button" title="Rotate to Landscape Mode" aria-label="Rotate to Landscape Mode" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm hover:scale-105 active:scale-95 transition">
+        🔄
       </button>
     </div>
 
@@ -575,7 +597,7 @@
        * ============================================================================
        */
       const FIXED_X = [-6, -2, 2, 6]; // Strict left-to-right alignment for Option A, B, C, D
-      const WORLDS = ['TRACKS', 'BUBBLES', 'KBC', 'RESCUE', 'ROOMS', 'CASTLE'];
+      const WORLDS = ['TRACKS', 'BUBBLES', 'CROC', 'RESCUE', 'ROOMS', 'CASTLE'];
       const WORLD_META = {
         TRACKS: {
           gameName: 'Train Track Bachao',
@@ -589,11 +611,11 @@
           icon: '💥',
           actionText: 'FIRE'
         },
-        KBC: {
-          gameName: 'KBC Ka Crorepati',
-          gameDesc: 'Royal marble stage par sahi option lock karo. Mushkil sawal par 50:50, Angel, Clue ya 2x Try use karo—sahi jawab par "7 CRORE!" ka dhamaka hoga!',
-          icon: '🔒',
-          actionText: 'LOCK'
+        CROC: {
+          gameName: 'Magarmach & 4 Rassi',
+          gameDesc: 'Upar 4 rassiyon se ek sundar mahila latki hai aur neeche bhookhe magarmach hain! Sahi answer wali rassi ko CHHODKAR baaki 3 galat rassiyan ek-ek karke kaato—sahi rassi kaati toh mahila neeche gir jayegi!',
+          icon: '✂️',
+          actionText: 'CUT'
         },
         RESCUE: {
           gameName: 'Asli Insaan Bachao',
@@ -647,6 +669,8 @@
         lives: 7,
         maxLives: 7,
         correctCount: 0,
+        correctStreak: 0,
+        lifelinesUsed: { 'll-5050': false, 'll-angel': false, 'll-clue': false, 'll-shield': false },
         world: 'TRACKS',
         lastWorld: '',
         phase: 'PLAYING',
@@ -1321,6 +1345,9 @@
         state.lives = state.maxLives;
         state.qIndex = 0;
         state.correctCount = 0;
+        state.correctStreak = 0;
+        state.lifelinesUsed = { 'll-5050': false, 'll-angel': false, 'll-clue': false, 'll-shield': false };
+        syncLifelinesUI();
         state.missedBank = [];
         state.revenge = window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null;
         state.castleWave.active = false;
@@ -1418,8 +1445,19 @@
         }
         particles.length = 0;
         interactiveTargets = [];
-        elKbcBar.classList.add('hidden');
         elCroreBanner.classList.add('hidden');
+      }
+
+      function syncLifelinesUI() {
+        if (!elKbcBar) return;
+        elKbcBar.classList.remove('hidden');
+        ['ll-5050', 'll-angel', 'll-clue', 'll-shield'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          const isUsed = !!state.lifelinesUsed[id];
+          btn.disabled = isUsed;
+          btn.classList.toggle('opacity-30', isUsed);
+        });
       }
 
       function getMCQ() {
@@ -1925,138 +1963,163 @@
 
       /**
        * ============================================================================
-       * 9. MINI-GAME 3: KBC KA CROREPATI
+       * 9. MINI-GAME 3: MAGARMACH & 4 RASSI (CROCODILE ROPE RESCUE)
        * ============================================================================
        */
-      function buildKbcWorld(mcq) {
-        addScenicBackdrop(0xfde68a, 0.006);
-        camTargetPos.set(0, 6.8, 15.2);
-        camTargetLook.set(0, 2.3, -1.5);
+      function createCrocodileMesh() {
+        const g = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+        const bellyMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.7 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 2.2), skinMat);
+        body.position.y = 0.22;
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.5, 6), skinMat);
+        tail.rotation.x = Math.PI / 2;
+        tail.position.set(0, 0.2, -1.75);
+        const snoutLower = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 1.05), bellyMat);
+        snoutLower.position.set(0, 0.14, 1.52);
+        const snoutUpper = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.2, 1.08), skinMat);
+        snoutUpper.position.set(0, 0.32, 1.52);
+        const eyeGeo = new THREE.SphereGeometry(0.08, 8, 8);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+        eyeL.position.set(-0.22, 0.44, 1.08);
+        const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+        eyeR.position.set(0.22, 0.44, 1.08);
+        g.add(body, tail, snoutLower, snoutUpper, eyeL, eyeR);
+        g.userData = { snoutUpper, phase: Math.random() * Math.PI * 2 };
+        return g;
+      }
 
-        TEX.marble.repeat.set(12, 12);
-        const courtyard = new THREE.Mesh(
-          new THREE.CylinderGeometry(19, 19, 0.5, 48),
-          new THREE.MeshStandardMaterial({ map: TEX.marble, roughness: 0.25, metalness: 0.1 })
+      function buildCrocWorld(mcq) {
+        addScenicBackdrop(0x67e8f9, 0.008);
+        camTargetPos.set(0, 6.2, 15.8);
+        camTargetLook.set(0, 2.8, -0.5);
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(42, 32),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
         );
-        courtyard.position.y = -0.25;
-        courtyard.receiveShadow = true;
-        worldGroup.add(courtyard);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        worldGroup.add(ground);
 
-        const carpet = new THREE.Mesh(
-          new THREE.BoxGeometry(3.2, 0.04, 14),
-          new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.8 })
+        const water = new THREE.Mesh(
+          new THREE.CircleGeometry(7.2, 36),
+          new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.15, metalness: 0.25 })
         );
-        carpet.position.set(0, 0.02, 2.5);
-        worldGroup.add(carpet);
+        water.rotation.x = -Math.PI / 2;
+        water.position.set(0, 0.04, -0.5);
+        worldGroup.add(water);
 
-        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
-        for (let i = -4; i <= 4; i++) {
-          const angle = i * 0.24;
-          const px = Math.sin(angle) * 14.5;
-          const pz = -Math.cos(angle) * 13.5;
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 6.5, 14), pillarMat);
-          col.position.set(px, 3.25, pz);
-          col.castShadow = true;
-          worldGroup.add(col);
-        }
+        const crocs = [];
+        [
+          { angle: 0.4, radius: 3.1, speed: 0.55 },
+          { angle: 2.5, radius: 3.6, speed: -0.45 },
+          { angle: 4.6, radius: 2.6, speed: 0.65 },
+        ].forEach((cfg) => {
+          const c = createCrocodileMesh();
+          c.position.set(Math.cos(cfg.angle) * cfg.radius, 0.06, -0.5 + Math.sin(cfg.angle) * cfg.radius);
+          c.userData.angle = cfg.angle;
+          c.userData.radius = cfg.radius;
+          c.userData.speed = cfg.speed;
+          worldGroup.add(c);
+          crocs.push(c);
+        });
+
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+        const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 7.6, 10), woodMat);
+        postL.position.set(-7.6, 3.8, -0.5);
+        const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 7.6, 10), woodMat);
+        postR.position.set(7.6, 3.8, -0.5);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.35, 0.45), woodMat);
+        beam.position.set(0, 7.5, -0.5);
+        worldGroup.add(postL, postR, beam);
+
+        const woman = createHumanCharacter('glamour', 0xe11d48);
+        woman.position.set(0, 3.55, -0.5);
+        worldGroup.add(woman);
 
         const letters = ['A', 'B', 'C', 'D'];
-        const podiums = [];
+        const ropeColors = [0xfef08a, 0x38bdf8, 0xf472b6, 0xa3e635];
+        const ropes = [];
+        const signs = [];
+        const startPt = new THREE.Vector3(0, 4.75, -0.5);
 
         FIXED_X.forEach((x, idx) => {
-          const pos = new THREE.Vector3(x, 0, -1.2);
-          const pg = new THREE.Group();
-          const base = new THREE.Mesh(
-            new THREE.CylinderGeometry(1.05, 1.25, 1.5, 18),
-            new THREE.MeshStandardMaterial({ map: TEX.marble, roughness: 0.2 })
+          const topPt = new THREE.Vector3(x, 7.45, -0.5);
+          const dist = topPt.distanceTo(startPt);
+          const ropeGeo = new THREE.CylinderGeometry(0.055, 0.055, dist, 8);
+          const ropeMat = new THREE.MeshStandardMaterial({ color: ropeColors[idx], roughness: 0.55 });
+          const rope = new THREE.Mesh(ropeGeo, ropeMat);
+          rope.position.copy(topPt).add(startPt).multiplyScalar(0.5);
+          rope.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            topPt.clone().sub(startPt).normalize()
           );
-          base.position.y = 0.75;
-          base.castShadow = true;
-          base.userData = { optionIdx: idx };
-          interactiveTargets.push(base);
+          rope.userData = { optionIdx: idx };
+          interactiveTargets.push(rope);
+          worldGroup.add(rope);
+          ropes.push(rope);
 
-          const goldRing = new THREE.Mesh(
-            new THREE.TorusGeometry(1.08, 0.08, 10, 24),
-            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
-          );
-          goldRing.rotation.x = Math.PI / 2;
-          goldRing.position.y = 1.5;
-
-          const gem = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.62, 0),
-            new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.4, roughness: 0.15 })
-          );
-          gem.position.y = 2.45;
-          gem.userData = { optionIdx: idx };
-          interactiveTargets.push(gem);
-
-          const sign = createOptionSign(letters[idx], mcq.options[idx], '#b45309');
-          sign.position.set(0, 4.15, 0);
-
-          pg.add(base, goldRing, gem, sign);
-          pg.position.copy(pos);
-          pg.userData = { idx, gem, shattered: false };
-          worldGroup.add(pg);
-          podiums.push(pg);
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#0f766e');
+          sign.position.set(x, 6.35, 0.3);
+          sign.userData = { optionIdx: idx };
+          interactiveTargets.push(sign);
+          worldGroup.add(sign);
+          signs.push(sign);
         });
 
-        const contestant = createHumanCharacter('player', 0x4f46e5);
-        contestant.position.set(FIXED_X[0], 0, 3.8);
-        contestant.rotation.y = Math.PI;
-        worldGroup.add(contestant);
-
-        ['ll-5050', 'll-angel', 'll-clue', 'll-shield'].forEach(id => {
-          const btn = document.getElementById(id);
-          btn.disabled = false;
-          btn.classList.remove('opacity-30');
-        });
-        elKbcBar.classList.remove('hidden');
-
-        state.wd = { podiums, contestant, angel: null, angelTime: 0, croreCelebration: false };
+        state.wd = {
+          crocs,
+          woman,
+          ropes,
+          signs,
+          cutRopes: new Set(),
+          falling: false,
+          rescued: false,
+        };
       }
 
-      function updateKbcWorld(dt, t) {
+      function updateCrocWorld(dt, t) {
         const wd = state.wd;
-        const targetX = FIXED_X[state.selectedIdx];
-        wd.contestant.position.x += (targetX - wd.contestant.position.x) * Math.min(1, dt * 10);
+        if (!wd || !wd.crocs) return;
 
-        if (wd.croreCelebration) {
-          wd.contestant.position.y = Math.abs(Math.sin(t * 9)) * 0.75;
-          wd.contestant.userData.armL.rotation.z = 2.6;
-          wd.contestant.userData.armR.rotation.z = -2.6;
-          if (Math.random() < 0.45) {
-            emitParticles(new THREE.Vector3((Math.random() - 0.5) * 14, 7.5, (Math.random() - 0.5) * 6), 0xfacc15, 2, 3, -9, 1.15);
-          }
-        }
-
-        wd.podiums.forEach((p, idx) => {
-          if (!p.userData.shattered) {
-            p.userData.gem.rotation.y = t * 1.6 + idx;
-            p.userData.gem.position.y = 2.45 + Math.sin(t * 2.8 + idx) * 0.14;
-            p.userData.gem.scale.setScalar(idx === state.selectedIdx ? 1.25 : 1.0);
+        wd.crocs.forEach((c) => {
+          if (wd.falling) {
+            c.position.x += (0 - c.position.x) * Math.min(1, dt * 3.5);
+            c.position.z += (-0.5 - c.position.z) * Math.min(1, dt * 3.5);
+            c.lookAt(0, 0.1, -0.5);
+            c.userData.snoutUpper.rotation.x = -0.38 - Math.abs(Math.sin(t * 14)) * 0.25;
+          } else {
+            c.userData.angle += c.userData.speed * dt;
+            const nx = Math.cos(c.userData.angle) * c.userData.radius;
+            const nz = -0.5 + Math.sin(c.userData.angle) * c.userData.radius;
+            c.lookAt(nx, 0.06, nz);
+            c.position.set(nx, 0.06 + Math.sin(t * 3 + c.userData.phase) * 0.04, nz);
+            c.userData.snoutUpper.rotation.x = -Math.max(0, Math.sin(t * 2.8 + c.userData.phase)) * 0.32;
           }
         });
 
-        if (wd.angel && wd.angelTime > 0) {
-          wd.angelTime -= dt;
-          wd.angel.position.y = 4.6 + Math.sin(t * 5) * 0.25;
-          wd.angel.rotation.y = Math.sin(t * 2) * 0.35;
+        if (wd.falling) {
+          wd.woman.position.y = Math.max(0.25, wd.woman.position.y - 11 * dt);
+          wd.woman.rotation.x = Math.min(0.6, wd.woman.rotation.x + 2 * dt);
+        } else if (wd.rescued) {
+          wd.woman.position.y = Math.min(5.6, wd.woman.position.y + 3.2 * dt);
+          wd.woman.userData.armL.rotation.z = 2.5;
+          wd.woman.userData.armR.rotation.z = -2.5;
           if (Math.random() < 0.35) {
-            emitParticles(wd.angel.position, 0xfef08a, 1, 2, -1, 0.6);
+            emitParticles(wd.woman.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xfacc15, 2, 4, -6, 1.0);
           }
-          if (wd.angelTime <= 0) {
-            worldGroup.remove(wd.angel);
-            wd.angel = null;
-          }
+        } else {
+          wd.woman.position.y = 3.55 + Math.sin(t * 2.4) * 0.12;
+          wd.woman.rotation.z = Math.sin(t * 1.8) * 0.05;
         }
-      }
 
-      function shatterPodium(idx) {
-        const p = state.wd.podiums[idx];
-        if (!p || p.userData.shattered) return;
-        p.userData.shattered = true;
-        p.visible = false;
-        emitParticles(p.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xfacc15, 30, 10, -14, 1.1);
+        if (wd.signs) {
+          wd.signs.forEach((s, idx) => {
+            s.scale.setScalar(idx === state.selectedIdx ? 1.15 : 1.0);
+          });
+        }
       }
 
       function summonAngelGuide() {
@@ -2577,27 +2640,13 @@
           });
         }
 
-        // Monsters march toward the castle gate (z = 4.6)
-        let breachedMonster = null;
+        // Monsters stay stationary in their positions (subtle idle bobbing only)
         if (state.phase === 'PLAYING' || state.phase === 'ANIMATING') {
           for (let i = 0; i < wd.monsters.length; i++) {
             const m = wd.monsters[i];
             m.position.y = Math.abs(Math.sin(t * 5 + m.userData.phase)) * 0.16;
             m.rotation.z = Math.sin(t * 4 + m.userData.phase) * 0.08;
-            m.position.z += m.userData.speed * dt;
-            if (m.position.z >= 4.6 && state.phase === 'PLAYING') {
-              breachedMonster = m;
-              break;
-            }
           }
-        }
-        if (breachedMonster) {
-          state.castleWave.active = false;
-          camShake = 0.95;
-          sfx.boom();
-          emitParticles(breachedMonster.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xef4444, 40, 12, -10, 1.3);
-          resolveOutcome(false, "💀 DEFEATED! Monster castle ke gate tak pahunch gaya!");
-          return;
         }
 
         // Fireball flight
@@ -2769,10 +2818,11 @@
         });
 
         setActionButtonMode('ACTION', meta.icon, meta.actionText);
+        syncLifelinesUI();
 
         if (state.world === 'TRACKS') buildTracksWorld(mcq);
         else if (state.world === 'BUBBLES') buildBubblesWorld(mcq);
-        else if (state.world === 'KBC') buildKbcWorld(mcq);
+        else if (state.world === 'CROC') buildCrocWorld(mcq);
         else if (state.world === 'RESCUE') buildRescueWorld(mcq);
         else if (state.world === 'ROOMS') buildRoomsWorld(mcq);
         else if (state.world === 'CASTLE') {
@@ -2850,26 +2900,47 @@
             if (survived) state.wd.safeVictory = true;
             resolveOutcome(survived, survived ? "SURAKSHIT KAMRA! Golden khazana khul gaya!" : "AAG LAG GAYI! Galat kamra jal gaya!");
           }, 1600);
-        } else if (state.world === 'KBC') {
+        } else if (state.world === 'CROC') {
+          const wd = state.wd;
           if (chosen === mcq.ans) {
-            state.wd.croreCelebration = true;
-            emitParticles(state.wd.podiums[chosen].position.clone().add(new THREE.Vector3(0, 2.2, 0)), 0xfacc15, 55, 12, -8, 1.35);
-            triggerSevenCroreBanner();
-            sfx.kbcSevenCrore();
-            resolveOutcome(true, "7 CRORE! Bilkul sahi jawab lock kiya gaya!");
-          } else {
             if (state.doubleDip) {
               state.doubleDip = false;
+              sfx.angelHarp();
+              showToast('🛡️', '2X TRY NE BACHA LIYA!', 'Yeh sahi answer wali rassi hai — isse chhodkar galat rassiyan kaato!', 2200);
+              return;
+            }
+            state.phase = 'ANIMATING';
+            elActionBtn.disabled = true;
+            if (wd.ropes) wd.ropes.forEach((r) => { r.visible = false; });
+            wd.falling = true;
+            sfx.boom();
+            sfx.growl();
+            camShake = 0.85;
+            setTimeout(() => {
+              resolveOutcome(false, '🐊 GALAT RASSI KAT GAYI! Mahila neeche magarmach ke mu mein gir gayi!');
+            }, 1100);
+          } else {
+            if (!wd.cutRopes.has(chosen)) {
+              wd.cutRopes.add(chosen);
               state.eliminated.push(chosen);
               elOptCards[chosen].classList.add('eliminated');
-              shatterPodium(chosen);
-              sfx.defeat();
-              const nextValid = [0, 1, 2, 3].find(i => !state.eliminated.includes(i));
-              if (typeof nextValid === 'number') selectOption(nextValid);
-              showToast('🛡️', '2X TRY NE BACHA LIYA!', 'Ek aur mauka hai—doosra option chunein!', 1900);
+              if (wd.ropes && wd.ropes[chosen]) {
+                wd.ropes[chosen].visible = false;
+                emitParticles(wd.ropes[chosen].position.clone(), 0x4ade80, 18, 7, -6, 0.8);
+              }
+              sfx.pop();
+            }
+            const remWrongs = [0, 1, 2, 3].filter(
+              (i) => i !== mcq.ans && !wd.cutRopes.has(i) && !state.eliminated.includes(i)
+            );
+            if (remWrongs.length === 0) {
+              wd.rescued = true;
+              emitParticles(wd.woman.position.clone(), 0xfacc15, 45, 11, -8, 1.3);
+              resolveOutcome(true, '🎉 MAHILA BACH GAYI! Saari galat rassiyan kat gayi!');
             } else {
-              shatterPodium(chosen);
-              resolveOutcome(false, "GALAT JAWAB! Podium toot gaya!");
+              const nextValid = [0, 1, 2, 3].find((i) => !state.eliminated.includes(i));
+              if (typeof nextValid === 'number') selectOption(nextValid);
+              showToast('✂️', 'RASSI KAT GAYI!', `Shabash! Ab ${remWrongs.length} galat rassi aur kaatni hai!`, 1800);
             }
           }
         }
@@ -2877,8 +2948,21 @@
 
       function resolveOutcome(isCorrect, detail) {
         if (state.phase === 'DONE') return;
-        state.phase = 'DONE';
         const mcq = getMCQ();
+        if (!isCorrect && state.doubleDip && state.world !== 'CROC') {
+          state.doubleDip = false;
+          state.phase = 'PLAYING';
+          elActionBtn.disabled = false;
+          elActionBtn.classList.remove('opacity-50');
+          state.eliminated.push(state.selectedIdx);
+          elOptCards[state.selectedIdx].classList.add('eliminated');
+          const nextValid = [0, 1, 2, 3].find((i) => !state.eliminated.includes(i));
+          if (typeof nextValid === 'number') selectOption(nextValid);
+          sfx.angelHarp();
+          showToast('🛡️', '2X TRY NE BACHA LIYA!', 'Ek aur mauka hai — doosra option chunein!', 2000);
+          return;
+        }
+        state.phase = 'DONE';
 
         elOptCards.forEach((card, idx) => {
           if (idx === mcq.ans) card.classList.add('correct');
@@ -2890,14 +2974,27 @@
         const revActive = state.revenge && state.revenge.active;
         if (isCorrect) {
           if (!revActive) state.correctCount++;
-          if (state.world !== 'KBC') sfx.victory();
+          state.correctStreak++;
+          sfx.victory();
+          let streakBonusMsg = '';
+          if (state.correctStreak > 0 && state.correctStreak % 10 === 0) {
+            const usedIds = ['ll-5050', 'll-angel', 'll-clue', 'll-shield'].filter((id) => state.lifelinesUsed[id]);
+            if (usedIds.length > 0) {
+              const picked = usedIds[Math.floor(Math.random() * usedIds.length)];
+              state.lifelinesUsed[picked] = false;
+              syncLifelinesUI();
+              const names = { 'll-5050': '⚡ 50:50', 'll-angel': '👼 Angel', 'll-clue': '📜 Clue', 'll-shield': '🛡️ 2x Try' };
+              streakBonusMsg = ` 🎁 10-Streak Bonus: ${names[picked]} Unlocked!`;
+            }
+          }
           showToast(
             revActive ? '✨' : '🏆',
             revActive ? 'GOLDEN REVENGE COMPLETE!' : 'SAHI JAWAB!',
-            revActive ? 'Shabash! Yeh sawal ab pakka yaad rahega!' : detail,
-            2600
+            (revActive ? 'Shabash! Yeh sawal ab pakka yaad rahega!' : detail) + streakBonusMsg,
+            2800
           );
         } else {
+          state.correctStreak = 0;
           sfx.defeat();
           if (!revActive) {
             state.lives = Math.max(0, state.lives - 1);
@@ -2947,15 +3044,23 @@
         if (next >= 0 && next <= 3) selectOption(next);
       }
 
-      // 3D Direct Tap & Horizontal Swipe
+      // 3D Direct Tap & Horizontal Swipe (supports force-landscape)
       let downX = 0;
+      let downY = 0;
       canvas.addEventListener('pointerdown', (e) => {
         sfx.init();
         downX = e.clientX;
+        downY = e.clientY;
         if (state.phase !== 'PLAYING') return;
 
-        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
-        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        const isForced = document.body.classList.contains('force-landscape');
+        const w = Math.max(1, isForced ? window.innerHeight : window.innerWidth);
+        const h = Math.max(1, isForced ? window.innerWidth : window.innerHeight);
+        const rx = isForced ? e.clientY : e.clientX;
+        const ry = isForced ? (window.innerWidth - e.clientX) : e.clientY;
+
+        pointerNDC.x = (rx / w) * 2 - 1;
+        pointerNDC.y = -(ry / h) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
         const hits = raycaster.intersectObjects(interactiveTargets, false);
         if (hits.length > 0 && typeof hits[0].object.userData.optionIdx === 'number') {
@@ -2965,44 +3070,51 @@
 
       canvas.addEventListener('pointerup', (e) => {
         if (state.phase !== 'PLAYING') return;
-        const dx = e.clientX - downX;
+        const isForced = document.body.classList.contains('force-landscape');
+        const dx = isForced ? (e.clientY - downY) : (e.clientX - downX);
         if (Math.abs(dx) > 45) {
           stepSelection(dx > 0 ? 1 : -1);
         }
       });
 
-      // KBC Lifelines
+      // Global Lifelines (1 use per session; +1 random lifeline every 10 consecutive correct answers)
       document.getElementById('ll-5050').addEventListener('click', function () {
-        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
-        this.disabled = true;
-        this.classList.add('opacity-30');
+        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-5050']) return;
+        state.lifelinesUsed['ll-5050'] = true;
+        syncLifelinesUI();
         sfx.cannon();
         const mcq = getMCQ();
         const wrongs = [0, 1, 2, 3].filter(i => i !== mcq.ans && !state.eliminated.includes(i));
         wrongs.sort(() => Math.random() - 0.5).slice(0, 2).forEach(w => {
           state.eliminated.push(w);
           elOptCards[w].classList.add('eliminated');
-          shatterPodium(w);
+          if (state.world === 'CROC' && state.wd.cutRopes) {
+            state.wd.cutRopes.add(w);
+            if (state.wd.ropes && state.wd.ropes[w]) state.wd.ropes[w].visible = false;
+          }
         });
         if (state.eliminated.includes(state.selectedIdx)) {
           const valid = [0, 1, 2, 3].find(i => !state.eliminated.includes(i));
           if (typeof valid === 'number') selectOption(valid);
         }
+        showToast('⚡', '50:50 USE KIYA!', '2 galat options hata diye gaye hain!', 1800);
       });
 
       document.getElementById('ll-angel').addEventListener('click', function () {
-        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
-        this.disabled = true;
-        this.classList.add('opacity-30');
+        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-angel']) return;
+        state.lifelinesUsed['ll-angel'] = true;
+        syncLifelinesUI();
         sfx.angelHarp();
-        summonAngelGuide();
         const mcq = getMCQ();
         const wrongs = [0, 1, 2, 3].filter(i => i !== mcq.ans && !state.eliminated.includes(i));
         if (wrongs.length > 0) {
           const w = wrongs[0];
           state.eliminated.push(w);
           elOptCards[w].classList.add('eliminated');
-          shatterPodium(w);
+          if (state.world === 'CROC' && state.wd.cutRopes) {
+            state.wd.cutRopes.add(w);
+            if (state.wd.ropes && state.wd.ropes[w]) state.wd.ropes[w].visible = false;
+          }
           if (state.selectedIdx === w) {
             const valid = [0, 1, 2, 3].find(i => !state.eliminated.includes(i));
             if (typeof valid === 'number') selectOption(valid);
@@ -3012,9 +3124,9 @@
       });
 
       document.getElementById('ll-clue').addEventListener('click', function () {
-        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
-        this.disabled = true;
-        this.classList.add('opacity-30');
+        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-clue']) return;
+        state.lifelinesUsed['ll-clue'] = true;
+        syncLifelinesUI();
         sfx.angelHarp();
         const mcq = getMCQ();
         elQClue.textContent = `Clue: ${mcq.clue || 'Dhyan se options compare karein!'}`;
@@ -3023,12 +3135,12 @@
       });
 
       document.getElementById('ll-shield').addEventListener('click', function () {
-        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
-        this.disabled = true;
-        this.classList.add('opacity-30');
+        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-shield']) return;
+        state.lifelinesUsed['ll-shield'] = true;
+        syncLifelinesUI();
         state.doubleDip = true;
         sfx.angelHarp();
-        showToast('🛡️', '2X TRY ACTIVE!', 'Agla galat lock hone par doosra mauka milega!', 1900);
+        showToast('🛡️', '2X TRY ACTIVE!', 'Agla galat answer hone par doosra mauka milega!', 1900);
       });
 
       // Keyboard Support
@@ -3039,9 +3151,66 @@
         if (e.key === 'Enter' || e.key === ' ') handleActionButtonClick();
       });
 
-      // Portrait Dismiss
+      function updateRendererViewport() {
+        const isForced = document.body.classList.contains('force-landscape');
+        const w = Math.max(1, isForced ? window.innerHeight : window.innerWidth);
+        const h = Math.max(1, isForced ? window.innerWidth : window.innerHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      // Portrait Dismiss & Force Landscape (Hardware lock + CSS 90deg fallback)
+      async function enterLandscapeMode() {
+        if (document.body.classList.contains('force-landscape')) {
+          document.body.classList.remove('force-landscape');
+          try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+          try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen().catch(() => {}); } catch (_) {}
+          updateRendererViewport();
+          return;
+        }
+        try {
+          const el = document.documentElement;
+          if (!document.fullscreenElement && el.requestFullscreen) {
+            await el.requestFullscreen().catch(() => {});
+          } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          }
+        } catch (_) {}
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch (_) {}
+
+        document.getElementById('portrait-overlay').classList.remove('active');
+        setTimeout(() => {
+          // If OS/browser still stayed in portrait, apply 90deg CSS landscape rotation
+          if (window.innerWidth < window.innerHeight) {
+            document.body.classList.add('force-landscape');
+          }
+          updateRendererViewport();
+        }, 280);
+      }
+
+      document.getElementById('btn-force-landscape').addEventListener('click', enterLandscapeMode);
+      document.getElementById('btn-hud-rotate').addEventListener('click', () => {
+        sfx.step();
+        enterLandscapeMode();
+      });
+
       document.getElementById('btn-dismiss-portrait').addEventListener('click', () => {
         document.getElementById('portrait-overlay').classList.remove('active');
+      });
+
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          if (window.innerWidth > window.innerHeight) {
+            document.body.classList.remove('force-landscape');
+            document.getElementById('portrait-overlay').classList.remove('active');
+          }
+          updateRendererViewport();
+        }, 220);
       });
 
       // Top-Left '← Back' Button & Game Over / Complete Modal Buttons
@@ -3143,9 +3312,7 @@
       });
 
       window.addEventListener('resize', () => {
-        camera.aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        updateRendererViewport();
       });
 
       /**
@@ -3163,7 +3330,7 @@
 
         if (state.world === 'TRACKS' && state.wd.runner) updateTracksWorld(dt, t);
         else if (state.world === 'BUBBLES' && state.wd.cannonGroup) updateBubblesWorld(dt, t);
-        else if (state.world === 'KBC' && state.wd.podiums) updateKbcWorld(dt, t);
+        else if (state.world === 'CROC' && state.wd.crocs) updateCrocWorld(dt, t);
         else if (state.world === 'RESCUE' && state.wd.villagers) updateRescueWorld(dt, t);
         else if (state.world === 'ROOMS' && state.wd.pavilions) updateRoomsWorld(dt, t);
         else if (state.world === 'CASTLE' && state.wd.monsters) updateCastleWorld(dt, t);
