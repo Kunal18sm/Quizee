@@ -7,6 +7,7 @@
     'use strict';
 
     const SUBJECT_CONFIG = [
+        { key: 'Daily Vocab', cls: 'neetu-sub-dailyvocab', iconKey: 'english', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' },
         { key: 'Verb & Tense', cls: 'neetu-sub-verb', iconKey: 'english', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
         { key: 'Voice & Narration', cls: 'neetu-sub-voice', iconKey: 'english', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
         { key: 'Parts of Speech', cls: 'neetu-sub-pos', iconKey: 'english', icon: '<svg class="tab-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
@@ -183,10 +184,10 @@
         const container = document.getElementById('neetuSubjectTabs');
         if (!container) return;
 
-        const totalAllSets = allSets.reduce((acc, s) => acc + Math.max(1, Math.ceil((s.questions || []).length / SUBSET_SIZE)), 0);
+        const totalAllSets = allSets.reduce((acc, s) => acc + Math.max(1, Math.ceil((s.questions || []).length / (s.subsetSize || SUBSET_SIZE))), 0);
         const tabs = SUBJECT_CONFIG.map(sub => {
             const topicItems = allSets.filter(s => s.subject === sub.key);
-            const setCount = topicItems.reduce((acc, s) => acc + Math.max(1, Math.ceil((s.questions || []).length / SUBSET_SIZE)), 0);
+            const setCount = topicItems.reduce((acc, s) => acc + Math.max(1, Math.ceil((s.questions || []).length / (s.subsetSize || SUBSET_SIZE))), 0);
             return {
                 key: sub.key,
                 name: sub.key,
@@ -301,12 +302,13 @@
             }
 
             const subsets = [];
-            for (let start = 0; start < totalQs; start += SUBSET_SIZE) {
+            const subSize = s.subsetSize || SUBSET_SIZE;
+            for (let start = 0; start < totalQs; start += subSize) {
                 subsets.push({
                     subIndex: subsets.length,
                     start,
-                    end: Math.min(start + SUBSET_SIZE, totalQs),
-                    qs: qList.slice(start, start + SUBSET_SIZE)
+                    end: Math.min(start + subSize, totalQs),
+                    qs: qList.slice(start, start + subSize)
                 });
             }
 
@@ -341,10 +343,14 @@
 
             const expandedHtml = `
                 <div class="neetu-set-topics-line">
-                    <b>Topic (Book p.${s.bookPages}):</b> ${escapeHtml(topicsList.join(' · '))}
+                    <b>${s.bookPageStart > 0 ? `Topic (Book p.${s.bookPages})` : 'Source'}:</b> ${escapeHtml(topicsList.join(' · '))}
                 </div>
                 ${subsetsHtml}
             `;
+
+            const metaLine = s.bookPageStart > 0
+                ? `Book p.${s.bookPages} · ${totalQs} Qs · ${s.subject}`
+                : `${s.bookPages} · ${totalQs} Qs · ${s.subject}`;
 
             return `
                 <div class="web-topic-card ${subMeta.cls} ${isChecked ? 'selected' : ''}" id="neetu_card_${s.setNumber}">
@@ -353,7 +359,7 @@
                         <span class="card-icon-badge topic-sub-icon" style="${topicVis.style}" aria-hidden="true">${topicVis.icon}</span>
                         <div class="topic-main-info">
                             <div class="topic-card-title">${escapeHtml(cardTitle)}</div>
-                            <div class="topic-card-meta">Book p.${s.bookPages} · ${totalQs} Qs · ${s.subject}</div>
+                            <div class="topic-card-meta">${escapeHtml(metaLine)}</div>
                         </div>
                         <div class="topic-card-right-badges">
                             <span class="topic-completion-pill ${completionPillClass}">${completionPillText}</span>
@@ -375,9 +381,9 @@
                         <button type="button" class="btn-topic-game" data-action="setGame" data-setnum="${s.setNumber}" title="Play Set 1 in 3D Survival Arena">
                             🎮 Game
                         </button>
-                        <button type="button" class="btn-see-book" data-action="seeBook" data-setnum="${s.setNumber}">
+                        ${s.bookPageStart > 0 ? `<button type="button" class="btn-see-book" data-action="seeBook" data-setnum="${s.setNumber}">
                             See in Book
-                        </button>
+                        </button>` : ''}
                     </div>
 
                     <div class="topic-sets-container" id="neetu_sets_box_${s.setNumber}" style="display:${isExp ? 'flex' : 'none'};">
@@ -409,7 +415,8 @@
                 const box = document.getElementById(`neetu_sets_box_${num}`);
                 if (!box) return;
                 const s = allSets.find(x => x.setNumber === num);
-                const subsetsCount = s ? Math.ceil(s.questions.length / SUBSET_SIZE) : 1;
+                const subSize = s ? (s.subsetSize || SUBSET_SIZE) : SUBSET_SIZE;
+                const subsetsCount = s ? Math.ceil(s.questions.length / subSize) : 1;
                 const isExp = portalState.expandedSets.has(num);
                 if (isExp) {
                     portalState.expandedSets.delete(num);
@@ -553,8 +560,9 @@
     function startNeetuSubset(setNumber, subIndex, mode) {
         const s = allSets.find(x => x.setNumber === setNumber);
         if (!s || !s.questions || s.questions.length === 0) return;
-        const start = subIndex * SUBSET_SIZE;
-        const subQs = s.questions.slice(start, start + SUBSET_SIZE);
+        const subSize = s.subsetSize || SUBSET_SIZE;
+        const start = subIndex * subSize;
+        const subQs = s.questions.slice(start, start + subSize);
         if (subQs.length === 0) return;
 
         if (mode === 'game') {

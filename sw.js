@@ -21,7 +21,7 @@ const CORE_SHELL_ASSETS = [
     './assets/quizee-book-reader.css?v=2',
     './assets/quizee-book-reader.js?v=2',
     './assets/topic-icons.js?v=1',
-    './assets/quizee-star-ratings.js?v=3',
+    './assets/quizee-star-ratings.js?v=4',
     './assets/quizee-voice-reader.js?v=1',
     './assets/quizee-arena-launcher.js?v=1',
     './assets/web_tests.css?v=4.10',
@@ -45,7 +45,7 @@ const BACKGROUND_WARM_ASSETS = [
     './data/all_questions.js?v=4.6',
     './data/byjus_gk_data.js?v=2',
     './data/fatman_gk_data.js?v=2',
-    './data/neetumam_english_data.js?v=1',
+    './data/neetumam_english_data.js?v=3',
     './data/study_tables_data.js',
     './assets/Vocalise2.mp3'
 ];

@@ -13,7 +13,7 @@
         'passive voice · practice', 'active & passive',
         'narration · practice', 'direct & indirect',
         'subject verb agreement', 'tense · spotting', 'preposition · spotting',
-        'preposition · fill',
+        'preposition · fill', 'top 100 repeated vocab', 'the hindu vocabulary',
         // Static GK (28–32% of GA — Highest Repeated Section)
         'classical dance', 'folk dance', 'dances of india', 'music and paintings',
         'festivals of india', 'national park', 'books and authors',

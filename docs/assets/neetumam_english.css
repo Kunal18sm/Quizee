@@ -3,6 +3,7 @@
    Matches Home & Fatman GK portal styling cleanly
    ========================================================= */
 
+.neetu-sub-dailyvocab { --sub-color: #f472b6; --sub-bg: rgba(244, 114, 182, 0.13); --sub-border: rgba(244, 114, 182, 0.32); }
 .neetu-sub-verb { --sub-color: #38bdf8; --sub-bg: rgba(56, 189, 248, 0.13); --sub-border: rgba(56, 189, 248, 0.32); }
 .neetu-sub-voice { --sub-color: #c084fc; --sub-bg: rgba(192, 132, 252, 0.13); --sub-border: rgba(192, 132, 252, 0.32); }
 .neetu-sub-pos { --sub-color: #4ade80; --sub-bg: rgba(74, 222, 128, 0.13); --sub-border: rgba(74, 222, 128, 0.32); }
