@@ -153,6 +153,7 @@
                         <span class="byjus-meta-item">${count} Qs</span>
                         <div class="byjus-card-actions">
                             <button class="byjus-table-preview-btn" onclick="window.viewTopicStudyTable('${topic.id}')" title="View study table">Table</button>
+                            <button class="byjus-btn-game" onclick="window.startByjusGame('${topic.id}')" title="Play 3D Survival Arena (Line-wise)">🎮 Game</button>
                             <button class="byjus-btn-play" onclick="window.startByjusQuiz('${topic.id}', 'all')">Start</button>
                         </div>
                     </div>
@@ -400,6 +401,15 @@
         renderCurrentQuestion();
     };
 
+    window.startByjusGame = function (topicId) {
+        const topic = allTopics.find(t => t.id === topicId);
+        const questions = (allQuestionsMap[topicId] || []).slice();
+        if (!topic || questions.length === 0) return;
+        if (window.launchQuizeeArenaGame) {
+            window.launchQuizeeArenaGame(questions, `${topic.title} · 3D Game`, `${questions.length} Questions (Line-wise)`, topic.category);
+        }
+    };
+
     window.startMegaMixedQuiz = function (count = 30) {
         let pool = [];
         for (const tid in allQuestionsMap) {
@@ -429,6 +439,15 @@
         openTestModal();
         startTimer();
         renderCurrentQuestion();
+    };
+
+    window.startByjusGame = function (topicId) {
+        const topic = allTopics.find(t => t.id === topicId);
+        const questions = (allQuestionsMap[topicId] || []).slice();
+        if (!topic || questions.length === 0) return;
+        if (window.launchQuizeeArenaGame) {
+            window.launchQuizeeArenaGame(questions, `${topic.title} · 3D Game`, `${questions.length} Questions (Line-wise)`, topic.category);
+        }
     };
 
     function openTestModal() {
@@ -493,6 +512,9 @@
         const qTextEl = document.getElementById('byjusQuestionText');
         const showHindi = activeQuiz.isHindiMode && q.hindiQuestion;
         qTextEl.textContent = showHindi ? q.hindiQuestion : q.question;
+        if (window.QuizeeVoice) {
+            window.QuizeeVoice.speakQuestion(qTextEl.textContent, q.options, q.hindiQuestion || '');
+        }
 
         activeQuiz.isAnswerLocked = false;
 
@@ -644,6 +666,9 @@
         const qTextEl = document.getElementById('byjusQuestionText');
         const showHindi = activeQuiz.isHindiMode && q.hindiQuestion;
         qTextEl.textContent = showHindi ? q.hindiQuestion : q.question;
+        if (window.QuizeeVoice) {
+            window.QuizeeVoice.speakQuestion(qTextEl.textContent, q.options, q.hindiQuestion || '');
+        }
 
         if (activeQuiz.isAnswerLocked) {
             const isCorrect = activeQuiz.reviewItems[activeQuiz.reviewItems.length - 1]?.isCorrect || false;
@@ -652,6 +677,7 @@
     };
 
     function finishQuiz() {
+        if (window.QuizeeVoice) window.QuizeeVoice.stop();
         if (activeQuiz.timerInterval) clearInterval(activeQuiz.timerInterval);
 
         const total = activeQuiz.questions.length;

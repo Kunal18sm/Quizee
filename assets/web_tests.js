@@ -308,6 +308,9 @@
                             ${s.statusBadge ? `<span class="set-badge-done badge-${s.accuracy >= 80 ? 'mastered' : (s.accuracy >= 50 ? 'passed' : 'retry')}">${s.statusBadge}</span>` : ''}
                         </div>
                         <div class="set-card-actions">
+                            <button class="btn-set-game" data-action="setGame" data-setkey="${s.setKey}" title="Play 3D Survival Arena (Line-wise)">
+                                🎮 Game
+                            </button>
                             ${!isUnder50 ? `
                                 <button class="btn-set-50" data-action="set50" data-setkey="${s.setKey}">
                                     50 Qs Drill
@@ -346,6 +349,9 @@
                         </button>
                         <button class="btn-topic-drill" data-action="topicDrill" data-topicid="${t.topicId}">
                             50 Qs Drill
+                        </button>
+                        <button class="btn-topic-game" data-action="topicGame" data-topicid="${t.topicId}" title="Play 3D Survival Arena (Line-wise)">
+                            🎮 Game
                         </button>
                     </div>
 
@@ -423,6 +429,25 @@
             });
         });
 
+        container.querySelectorAll('[data-action="topicGame"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const topicId = btn.getAttribute('data-topicid');
+                const t = findTopicById(topicId);
+                if (!t || !window.launchQuizeeArenaGame) return;
+                let pool = [];
+                t.sets.forEach(s => pool.push(...s.questions));
+                const picked = pool.slice(0, Math.min(50, pool.length));
+                window.launchQuizeeArenaGame(picked, `${t.displayName} • 3D Game`, `${picked.length} Questions (Line-wise)`, t.subjectName);
+            });
+        });
+
+        container.querySelectorAll('[data-action="setGame"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const setKey = btn.getAttribute('data-setkey');
+                findAndStartSetGame(setKey);
+            });
+        });
+
         container.querySelectorAll('[data-action="set50"]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const setKey = btn.getAttribute('data-setkey');
@@ -488,6 +513,22 @@
         window.clearTopicSelections();
         window.QuizeeTasks.showToast(`Added ${count || items.length} topic(s) to Tasks!`);
     };
+
+    function findAndStartSetGame(setKey) {
+        for (const sub of QUIZEE_CURRICULUM) {
+            for (const t of sub.topics) {
+                for (const s of t.sets) {
+                    if (s.setKey === setKey) {
+                        if (window.launchQuizeeArenaGame) {
+                            const qs = s.questions.slice();
+                            window.launchQuizeeArenaGame(qs, `${t.displayName} • Set ${s.setNumber}`, `${qs.length} Questions (Line-wise)`, t.subjectName);
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+    }
 
     function findAndStartSet(setKey, is50Count = false) {
         for (const sub of QUIZEE_CURRICULUM) {
@@ -867,6 +908,9 @@
         }
 
         qTextEl.textContent = displayQ;
+        if (window.QuizeeVoice) {
+            window.QuizeeVoice.speakQuestion(displayQ, displayOpts, q.question_hi || '');
+        }
         optionsBox.innerHTML = '';
 
         const badges = ['A', 'B', 'C', 'D'];
@@ -1562,6 +1606,7 @@
     }
 
     function closeWebTest() {
+        if (window.QuizeeVoice) window.QuizeeVoice.stop();
         clearInterval(activeTest.timerInterval);
         activeTest.isOpen = false;
         const modal = document.getElementById('webTestModal');

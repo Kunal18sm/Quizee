@@ -560,11 +560,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: auto;
+    margin-top: 10px;
 }
-@media (max-width: 420px) {
+@media (max-width: 600px) {
+    .topic-card-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
     .topic-card-actions > button {
-        flex: 1 1 100%;
+        width: 100%;
         justify-content: center;
     }
 }
@@ -622,7 +627,7 @@
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     animation: fadeInSets 0.2s ease;
 }
 @keyframes fadeInSets {
@@ -635,12 +640,38 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 12px;
+    padding: 12px 14px;
     background: var(--bg-deep);
     border: 1px solid var(--card-border);
-    border-radius: 8px;
-    gap: 8px 10px;
+    border-radius: 10px;
+    gap: 10px 12px;
     transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+@media (max-width: 600px) {
+    .web-set-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px;
+    }
+    .web-set-card .set-card-left {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        flex: none;
+        gap: 8px;
+    }
+    .web-set-card .set-card-actions {
+        justify-content: flex-start;
+        width: 100%;
+        gap: 8px;
+    }
+    .web-set-card .set-card-actions > button {
+        flex: 1 1 auto;
+        text-align: center;
+        justify-content: center;
+    }
 }
 .web-set-card:hover {
     border-color: var(--card-border-strong);
@@ -743,6 +774,45 @@
 }
 .btn-set-full:hover {
     background: #ffffff;
+}
+.btn-topic-game {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #a7f3d0;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+.btn-set-game {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #a7f3d0;
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+.btn-set-game:hover,
+.btn-topic-game:hover {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #ecfdf5;
 }
 
 /* =========================================================

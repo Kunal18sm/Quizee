@@ -334,6 +334,7 @@
                             </span>
                         </div>
                         <div class="set-card-actions">
+                            <button type="button" class="btn-set-game" data-action="subGame" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}" title="Play 3D Survival Arena (Line-wise)">🎮 Game</button>
                             ${subWrong > 0 ? `<button type="button" class="btn-set-wrong" data-action="subWrong" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Wrong (${subWrong})</button>` : ''}
                             ${subLeft > 0 && subDone > 0 ? `<button type="button" class="btn-set-50" data-action="subLeft" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Left (${subLeft})</button>` : ''}
                             ${subTotal > DRILL_SIZE ? `<button type="button" class="btn-set-50" data-action="subDrill30" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">${DRILL_SIZE} Qs Drill</button>` : ''}
@@ -375,6 +376,9 @@
                         </button>
                         <button type="button" class="btn-topic-drill" data-action="set30" data-setnum="${s.setNumber}">
                             ${DRILL_SIZE} Qs Drill
+                        </button>
+                        <button type="button" class="btn-topic-game" data-action="setGame" data-setnum="${s.setNumber}" title="Play Subset 1 in 3D Survival Arena">
+                            🎮 Game
                         </button>
                         <button type="button" class="btn-see-book" data-action="seeBook" data-setnum="${s.setNumber}">
                             See in Book
@@ -455,6 +459,21 @@
             btn.addEventListener('click', () => {
                 const num = parseInt(btn.getAttribute('data-setnum'), 10);
                 startFatmanRemaining(num);
+            });
+        });
+
+        grid.querySelectorAll('[data-action="subGame"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                const subIdx = parseInt(btn.getAttribute('data-subidx'), 10);
+                startFatmanSubset(num, subIdx, 'game');
+            });
+        });
+
+        grid.querySelectorAll('[data-action="setGame"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = parseInt(btn.getAttribute('data-setnum'), 10);
+                startFatmanSubset(num, 0, 'game');
             });
         });
 
@@ -589,6 +608,15 @@
         const start = subIndex * SUBSET_SIZE;
         const subQs = s.questions.slice(start, start + SUBSET_SIZE);
         if (subQs.length === 0) return;
+
+        if (mode === 'game') {
+            if (window.launchQuizeeArenaGame) {
+                const title = `Set ${String(s.setNumber).padStart(2, '0')} · Subset ${subIndex + 1}`;
+                const subtitle = `Q ${start + 1}–${start + subQs.length} · Line-wise`;
+                window.launchQuizeeArenaGame(subQs.slice(), title, subtitle, s.subject);
+            }
+            return;
+        }
 
         const { doneSet, wrongSet } = getSetRecordSets(setNumber);
         let picked = [];
@@ -829,6 +857,9 @@
         }
 
         qTextEl.textContent = displayQ;
+        if (window.QuizeeVoice) {
+            window.QuizeeVoice.speakQuestion(displayQ, displayOpts, currentQ.question_hi || '');
+        }
         optionsBox.innerHTML = '';
 
         const badges = ['A', 'B', 'C', 'D'];
@@ -1494,6 +1525,7 @@
     };
 
     window.closeWebTest = function () {
+        if (window.QuizeeVoice) window.QuizeeVoice.stop();
         clearInterval(activeTest.timerInterval);
         activeTest.isOpen = false;
         const modal = document.getElementById('webTestModal');

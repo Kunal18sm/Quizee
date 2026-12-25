@@ -139,11 +139,12 @@
                     const sets = [];
                     for (let start = 0; start < qList.length; start += SUBSET_SIZE) {
                         const end = Math.min(start + SUBSET_SIZE, qList.length);
+                        const subIdx = sets.length;
                         sets.push({
-                            setIndex: sets.length,
-                            label: `Subset ${sets.length + 1}`,
+                            setIndex: subIdx,
+                            label: `Subset ${subIdx + 1}`,
                             range: `(Q ${start + 1}–${end})`,
-                            setKey: `fatman_set_${s.setNumber}`,
+                            setKey: `fatman_set_${s.setNumber}_sub_${subIdx}`,
                             setNumber: s.setNumber,
                             questions: qList.slice(start, end)
                         });
@@ -178,11 +179,12 @@
                     const sets = [];
                     for (let start = 0; start < qList.length; start += SUBSET_SIZE) {
                         const end = Math.min(start + SUBSET_SIZE, qList.length);
+                        const subIdx = sets.length;
                         sets.push({
-                            setIndex: sets.length,
-                            label: `Set ${sets.length + 1}`,
+                            setIndex: subIdx,
+                            label: `Set ${subIdx + 1}`,
                             range: `(Q ${start + 1}–${end})`,
-                            setKey: `neetu_set_${s.setNumber}`,
+                            setKey: `neetu_set_${s.setNumber}_sub_${subIdx}`,
                             setNumber: s.setNumber,
                             questions: qList.slice(start, end)
                         });
@@ -214,6 +216,41 @@
         const score = parseInt(localStorage.getItem(`${setKey}_score`) || '0', 10);
         const total = parseInt(localStorage.getItem(`${setKey}_total`) || '0', 10);
         return { done, score, total };
+    }
+
+    function getPerQuestionRecordSets(source, setNumber) {
+        if (!setNumber || (source !== 'fatman' && source !== 'neetu')) return null;
+        const storeKey = source === 'fatman' ? 'fatman_q_records_v1' : 'neetu_q_records_v1';
+        try {
+            const raw = localStorage.getItem(storeKey);
+            const all = raw ? JSON.parse(raw) : {};
+            const rec = all[String(setNumber)];
+            if (!rec) return { doneSet: new Set(), wrongSet: new Set() };
+            return {
+                doneSet: new Set(Array.isArray(rec.done) ? rec.done : []),
+                wrongSet: new Set(Array.isArray(rec.wrong) ? rec.wrong : [])
+            };
+        } catch (_) {
+            return { doneSet: new Set(), wrongSet: new Set() };
+        }
+    }
+
+    function recordTaskQuestionAttempt(source, setNumber, q, isCorrect) {
+        if (!q || !q.id || !setNumber || (source !== 'fatman' && source !== 'neetu')) return;
+        const storeKey = source === 'fatman' ? 'fatman_q_records_v1' : 'neetu_q_records_v1';
+        try {
+            const raw = localStorage.getItem(storeKey);
+            const all = raw ? JSON.parse(raw) : {};
+            const k = String(setNumber);
+            if (!all[k] || typeof all[k] !== 'object') all[k] = { done: [], wrong: [] };
+            if (!Array.isArray(all[k].done)) all[k].done = [];
+            if (!Array.isArray(all[k].wrong)) all[k].wrong = [];
+            if (!all[k].done.includes(q.id)) all[k].done.push(q.id);
+            const wIdx = all[k].wrong.indexOf(q.id);
+            if (!isCorrect && wIdx === -1) all[k].wrong.push(q.id);
+            else if (isCorrect && wIdx !== -1) all[k].wrong.splice(wIdx, 1);
+            localStorage.setItem(storeKey, JSON.stringify(all));
+        } catch (_) {}
     }
 
     async function renderTasksPortal() {
@@ -260,22 +297,35 @@
                         ? window.getQuizeeTopicVisual(title, iconKey, idx)
                         : { icon: '📘', style: '' };
 
+                    const recSets = getPerQuestionRecordSets(item.source, item.setNumber);
                     const setsHtml = sets.map(s => {
                         const qLen = s.questions.length;
                         const comp = getSetCompletion(s.setKey);
                         const acc = (comp.done && comp.total > 0) ? Math.round((comp.score / comp.total) * 100) : 0;
+                        let badgeHtml = '';
+                        let isCardDone = comp.done;
+                        if (recSets && qLen > 0) {
+                            const subDone = s.questions.filter(q => recSets.doneSet.has(q.id)).length;
+                            const subLeft = qLen - subDone;
+                            const subMastered = subDone === qLen;
+                            if (subMastered) isCardDone = true;
+                            const badgeCls = subMastered ? 'badge-mastered' : (subDone > 0 ? 'badge-passed' : '');
+                            const mutedStyle = subDone === 0 ? 'background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:var(--card-border);' : '';
+                            badgeHtml = `<span class="set-badge-done ${badgeCls}" style="${mutedStyle}">${subDone}/${qLen} Done · ${subLeft} Left</span>`;
+                        } else {
+                            badgeHtml = `<span class="set-badge-done ${comp.done ? (acc >= 80 ? 'badge-mastered' : 'badge-passed') : ''}" style="${!comp.done ? 'background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:var(--card-border);' : ''}">${comp.done ? `${comp.score}/${comp.total} · ${acc}%` : `${qLen} Qs`}</span>`;
+                        }
                         return `
-                            <div class="web-set-card ${comp.done ? 'set-completed' : ''}">
+                            <div class="web-set-card ${isCardDone ? 'set-completed' : ''}">
                                 <div class="set-card-left">
                                     <div class="set-card-header-line">
                                         <span class="set-card-title">${escapeHtml(s.label)}</span>
                                         <span class="set-range-tag">${escapeHtml(s.range)}</span>
                                     </div>
-                                    <span class="set-badge-done ${comp.done ? (acc >= 80 ? 'badge-mastered' : 'badge-passed') : ''}" style="${!comp.done ? 'background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:var(--card-border);' : ''}">
-                                        ${comp.done ? `${comp.score}/${comp.total} · ${acc}%` : `${qLen} Qs`}
-                                    </span>
+                                    ${badgeHtml}
                                 </div>
                                 <div class="set-card-actions">
+                                    <button type="button" class="btn-set-game" data-action="setGame" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}" title="Play 3D Survival Arena (Line-wise)">🎮 Game</button>
                                     <button type="button" class="btn-set-50" data-action="setDrill" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}">${drillSize} Qs Drill</button>
                                     <button type="button" class="btn-set-full" data-action="setFull" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}">Full (${qLen})</button>
                                 </div>
@@ -302,6 +352,9 @@
                                 </button>
                                 <button type="button" class="btn-topic-drill" data-action="topicDrill" data-taskid="${escapeHtml(task.id)}">
                                     ${drillSize} Qs Drill (${allQuestions.length})
+                                </button>
+                                <button type="button" class="btn-topic-game" data-action="topicGame" data-taskid="${escapeHtml(task.id)}" title="Play 3D Survival Arena (Line-wise)">
+                                    🎮 Game
                                 </button>
                                 ${(item.source === 'fatman' || item.source === 'neetu') && item.bookPageStart ? `
                                 <button type="button" class="btn-see-book" data-action="seeBook" data-taskid="${escapeHtml(task.id)}">
@@ -373,6 +426,27 @@
                 if (!item) return;
                 const picked = shuffleArray(item.allQuestions).slice(0, item.drillSize);
                 launchModal(picked, item.title, `${picked.length} Qs Drill (Random)`, null, item.source, item.setNumber, false);
+            });
+        });
+
+        document.querySelectorAll('#tasksTopicsGrid [data-action="topicGame"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = map[btn.getAttribute('data-taskid')];
+                if (!item || !window.launchQuizeeArenaGame) return;
+                const firstSet = item.sets && item.sets[0];
+                const qs = firstSet ? firstSet.questions.slice() : item.allQuestions.slice(0, 50);
+                const label = firstSet ? `${item.title} · ${firstSet.label}` : item.title;
+                window.launchQuizeeArenaGame(qs, label, `${qs.length} Qs (Line-wise)`, item.source);
+            });
+        });
+
+        document.querySelectorAll('#tasksTopicsGrid [data-action="setGame"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = map[btn.getAttribute('data-taskid')];
+                const sIdx = parseInt(btn.getAttribute('data-setidx'), 10);
+                if (!item || !item.sets[sIdx] || !window.launchQuizeeArenaGame) return;
+                const s = item.sets[sIdx];
+                window.launchQuizeeArenaGame(s.questions.slice(), `${item.title} · ${s.label}`, `${s.range} · Line-wise`, item.source);
             });
         });
 
@@ -554,6 +628,9 @@
         const tr = activeTest.isHindiMode && translationCache[qKey];
         qTextEl.textContent = tr ? tr.question : q.question;
         const opts = tr ? tr.options : q.options;
+        if (window.QuizeeVoice) {
+            window.QuizeeVoice.speakQuestion(qTextEl.textContent, opts, q.question_hi || '');
+        }
 
         const badges = ['A', 'B', 'C', 'D'];
         optsBox.innerHTML = '';
@@ -613,6 +690,7 @@
         }
 
         activeTest.reviewItems.push({ qNum: activeTest.currentIndex + 1, question: q, selectedIndex: selIdx, isCorrect });
+        recordTaskQuestionAttempt(activeTest.source, activeTest.setNumber, q, isCorrect);
         showExplanation(q);
         document.getElementById('btnTestNext').disabled = false;
     }
@@ -733,6 +811,7 @@
     };
 
     function showResults() {
+        if (window.QuizeeVoice) window.QuizeeVoice.stop();
         document.getElementById('webTestProgressFill').style.width = '100%';
         document.getElementById('webTestActiveBody').style.display = 'none';
         document.getElementById('webTestFooter').style.display = 'none';

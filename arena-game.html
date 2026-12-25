@@ -1,0 +1,2901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D MCQ Survival Arena</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="assets/quizee-voice-reader.js?v=1"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+    body.theme-day {
+      background-color: #7dd3fc;
+      color: #0f172a;
+    }
+    body.theme-night {
+      background-color: #121417;
+      color: #f8fafc;
+    }
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Clean Adaptive HUD Surfaces (Bright Day vs Matte Charcoal Night) */
+    .hud-surface {
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    body.theme-day .hud-surface {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      color: #0f172a;
+    }
+    body.theme-night .hud-surface {
+      background: rgba(18, 20, 23, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+    }
+
+    body.theme-day #q-meta { color: #047857; }
+    body.theme-night #q-meta { color: #34d399; }
+    body.theme-day #q-clue { color: #b45309; }
+    body.theme-night #q-clue { color: #fbbf24; }
+
+    /* 4 Full Option Cards */
+    .opt-card {
+      border-width: 2px;
+      border-style: solid;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.2s ease, box-shadow 0.15s ease;
+    }
+    body.theme-day .opt-card {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(15, 23, 42, 0.16);
+      color: #0f172a;
+    }
+    body.theme-day .opt-badge {
+      background: rgba(15, 23, 42, 0.10);
+      color: #0f172a;
+    }
+    body.theme-night .opt-card {
+      background: rgba(28, 31, 36, 0.94);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+    body.theme-night .opt-badge {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+    .opt-card:active {
+      transform: scale(0.97);
+    }
+    .opt-card.selected {
+      background: #1d4ed8 !important;
+      border-color: #93c5fd !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 18px rgba(37, 99, 235, 0.55);
+    }
+    .opt-card.selected .opt-badge {
+      background: rgba(255, 255, 255, 0.22) !important;
+      color: #ffffff !important;
+    }
+    .opt-card.correct {
+      background: #059669 !important;
+      border-color: #6ee7b7 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.7);
+    }
+    .opt-card.correct .opt-badge {
+      background: rgba(255, 255, 255, 0.24) !important;
+      color: #ffffff !important;
+    }
+    .opt-card.wrong {
+      background: #dc2626 !important;
+      border-color: #fca5a5 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.7);
+    }
+    .opt-card.wrong .opt-badge {
+      background: rgba(255, 255, 255, 0.24) !important;
+      color: #ffffff !important;
+    }
+    .opt-card.eliminated {
+      opacity: 0.25;
+      pointer-events: none;
+      filter: grayscale(1);
+    }
+
+    /* Portrait Orientation Prompt on Narrow Mobile Screens */
+    #portrait-overlay {
+      display: none;
+    }
+    @media screen and (orientation: portrait) and (max-width: 767px) {
+      #portrait-overlay.active {
+        display: flex;
+      }
+    }
+    @keyframes phoneTilt {
+      0%, 15% { transform: rotate(0deg); }
+      45%, 75% { transform: rotate(-90deg); }
+      90%, 100% { transform: rotate(0deg); }
+    }
+    .animate-tilt {
+      animation: phoneTilt 2.4s ease-in-out infinite;
+    }
+    @keyframes toastPop {
+      0% { transform: translate(-50%, -12px) scale(0.92); opacity: 0; }
+      14% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      86% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -10px) scale(0.95); opacity: 0; }
+    }
+    .animate-toast {
+      animation: toastPop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes croreBurst {
+      0% { transform: translate(-50%, -50%) scale(0.2) rotate(-6deg); opacity: 0; }
+      18% { transform: translate(-50%, -50%) scale(1.1) rotate(2deg); opacity: 1; }
+      32% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+      85% { transform: translate(-50%, -50%) scale(1.03) rotate(0deg); opacity: 1; }
+      100% { transform: translate(-50%, -62%) scale(0.92) rotate(0deg); opacity: 0; }
+    }
+    .animate-crore {
+      animation: croreBurst 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes lifeShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px) scale(1.08); }
+      40% { transform: translateX(5px) scale(1.08); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-life-loss {
+      animation: lifeShake 0.45s ease-in-out;
+    }
+  </style>
+</head>
+<body class="theme-day">
+
+  <!-- Portrait Rotate Prompt -->
+  <div id="portrait-overlay" class="active fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center text-white">
+    <div class="w-16 h-28 border-4 border-sky-400 rounded-2xl flex items-center justify-center mb-5 animate-tilt shadow-lg">
+      <div class="w-2.5 h-2.5 rounded-full bg-sky-400 mt-20"></div>
+    </div>
+    <h2 class="text-2xl font-black tracking-tight">Phone Ko Horizontal (Landscape) Karein</h2>
+    <p class="text-sm text-slate-300 mt-2 max-w-xs leading-relaxed">
+      Landscape mode mein poora 3D arena aur saare 4 options (A, B, C, D) bilkul saaf dikhenge!
+    </p>
+    <button id="btn-dismiss-portrait" type="button" class="mt-6 px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white border border-white/20">
+      Continue Anyway
+    </button>
+  </div>
+
+  <!-- WebGL Error Fallback (Hidden unless WebGL fails) -->
+  <div id="engine-error" class="hidden fixed inset-0 z-50 bg-slate-950 text-white flex-col items-center justify-center p-6 text-center">
+    <h2 class="text-xl font-black text-rose-400">3D Engine Initialization Issue</h2>
+    <p id="engine-error-msg" class="text-xs text-slate-300 mt-2 max-w-md"></p>
+  </div>
+
+  <!-- Fullscreen 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Minimalist Top HUD: Top-Left (? & JSON), Top-Center (Question), Top-Right (Day/Night Toggle) -->
+  <header class="fixed top-0 left-0 right-0 z-20 pt-2 px-2.5 sm:pt-3 sm:px-4 pointer-events-none flex items-start justify-between gap-2">
+
+    <!-- Top-Left: Back to Sets, Game Details '?' & Custom JSON Importer '📥' -->
+    <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+      <button id="btn-arena-back" type="button" title="Back to Quiz Sets" aria-label="Back to Quiz Sets" class="hud-surface h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl flex items-center justify-center text-xs sm:text-sm font-extrabold hover:scale-105 active:scale-95 transition">
+        ← Back
+      </button>
+      <button id="btn-game-info" type="button" title="Game Details & Rules" aria-label="Game Details" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-base font-black hover:scale-105 active:scale-95 transition">
+        ?
+      </button>
+      <button id="btn-open-import" type="button" title="Load Custom JSON MCQs" aria-label="Load Custom JSON MCQs" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm hover:scale-105 active:scale-95 transition">
+        📥
+      </button>
+    </div>
+
+    <!-- Top-Center: Compact Question Card -->
+    <div class="hud-surface px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-2xl flex-1 max-w-3xl pointer-events-auto min-w-0">
+      <div class="flex items-center justify-between gap-2 mb-0.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="q-meta" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider shrink-0">POLITY • 1 / 50</span>
+          <span id="arena-set-title" class="hidden sm:inline text-[11px] font-bold opacity-65 truncate"></span>
+        </div>
+        <span id="q-clue" class="hidden text-[11px] sm:text-xs font-bold truncate"></span>
+      </div>
+      <h1 id="q-text" class="text-xs sm:text-sm md:text-base font-bold leading-snug">
+        Loading Question...
+      </h1>
+    </div>
+
+    <!-- Top-Right: Voice Toggle + Voice Lang + Day / Night Mode Toggle -->
+    <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+      <button id="btn-voice-lang" data-quizee-voice-lang data-voice-manual type="button" title="Voice Language (Auto / HI / EN+HI)" class="hud-surface h-9 sm:h-10 px-2.5 rounded-xl flex items-center justify-center text-[11px] sm:text-xs font-extrabold hover:scale-105 active:scale-95 transition">
+        Auto
+      </button>
+      <button id="btn-voice-toggle" data-quizee-voice-toggle data-voice-manual type="button" title="Toggle Question Voice" aria-label="Toggle Question Voice" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-base sm:text-lg hover:scale-105 active:scale-95 transition">
+        🔊
+      </button>
+      <button id="btn-theme-toggle" type="button" title="Switch Day / Night Mode" aria-label="Switch Day or Night Mode" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-base sm:text-lg hover:scale-105 active:scale-95 transition">
+        🌙
+      </button>
+    </div>
+
+  </header>
+
+  <!-- Side Vertical 7-Lives HUD -->
+  <aside id="lives-hud" class="fixed left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none hud-surface px-1.5 py-2 rounded-2xl flex flex-col items-center gap-1" title="7 Lives — Har wrong answer pe 1 life kam hogi">
+    <div id="lives-hearts" class="flex flex-col items-center gap-0.5 text-[10px] sm:text-xs leading-none">
+      <span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span>
+    </div>
+    <span id="lives-count" class="text-[10px] font-black text-rose-500 pt-0.5 border-t border-rose-500/20 w-full text-center">7/7</span>
+  </aside>
+
+  <!-- Result / Action Outcome Toast (Only shown on lifelines or after answering) -->
+  <div id="event-toast" class="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
+    <div class="hud-surface px-4 py-1.5 rounded-xl flex items-center gap-2.5 shadow-xl">
+      <span id="toast-icon" class="text-lg">🏆</span>
+      <div>
+        <div id="toast-title" class="text-xs font-black tracking-wide">SAHI JAWAB!</div>
+        <div id="toast-sub" class="text-[11px] opacity-85">Shabash!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dramatic '7 CRORE!' Overlay for KBC Victory -->
+  <div id="crore-banner" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none hidden">
+    <div class="px-7 py-4 rounded-3xl bg-gradient-to-b from-amber-300 via-yellow-500 to-amber-700 border-4 border-white shadow-2xl text-center">
+      <div class="text-[11px] sm:text-xs font-black tracking-widest text-amber-950 uppercase">ADBHUT • AVISHWASNIYA</div>
+      <div class="text-3xl sm:text-5xl font-black text-white drop-shadow-md tracking-tight">
+        7 CRORE!
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom HUD: KBC Lifelines (KBC Mode Only) + 4 Full Option Cards + Primary Action Button -->
+  <footer class="fixed bottom-0 left-0 right-0 z-20 px-2.5 pb-2 sm:px-4 sm:pb-3 pointer-events-none flex flex-col gap-1.5">
+
+    <!-- KBC Lifelines Bar (Only visible in KBC Ka Crorepati mode) -->
+    <div id="kbc-lifelines-bar" class="hidden pointer-events-auto flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
+      <button id="ll-5050" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">⚡ 50:50</button>
+      <button id="ll-angel" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">👼 Angel</button>
+      <button id="ll-clue" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">📜 Clue</button>
+      <button id="ll-shield" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">🛡️ 2x Try</button>
+    </div>
+
+    <!-- Main Bottom Row: 4 Full Option Cards (A, B, C, D) + Action Button -->
+    <div class="pointer-events-auto flex items-stretch gap-2 w-full max-w-7xl mx-auto">
+
+      <div id="options-grid" class="grid grid-cols-4 gap-1.5 sm:gap-2.5 flex-1 min-w-0">
+        <button type="button" data-idx="0" class="opt-card selected rounded-xl px-2 py-2 sm:px-3 sm:py-2.5 text-left flex items-center gap-1.5 sm:gap-2 min-h-[46px] sm:min-h-[54px]">
+          <span class="opt-badge shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg font-black text-xs sm:text-sm flex items-center justify-center">A</span>
+          <span id="opt-text-0" class="text-[11px] sm:text-xs md:text-sm font-bold leading-tight break-words">Option A</span>
+        </button>
+
+        <button type="button" data-idx="1" class="opt-card rounded-xl px-2 py-2 sm:px-3 sm:py-2.5 text-left flex items-center gap-1.5 sm:gap-2 min-h-[46px] sm:min-h-[54px]">
+          <span class="opt-badge shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg font-black text-xs sm:text-sm flex items-center justify-center">B</span>
+          <span id="opt-text-1" class="text-[11px] sm:text-xs md:text-sm font-bold leading-tight break-words">Option B</span>
+        </button>
+
+        <button type="button" data-idx="2" class="opt-card rounded-xl px-2 py-2 sm:px-3 sm:py-2.5 text-left flex items-center gap-1.5 sm:gap-2 min-h-[46px] sm:min-h-[54px]">
+          <span class="opt-badge shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg font-black text-xs sm:text-sm flex items-center justify-center">C</span>
+          <span id="opt-text-2" class="text-[11px] sm:text-xs md:text-sm font-bold leading-tight break-words">Option C</span>
+        </button>
+
+        <button type="button" data-idx="3" class="opt-card rounded-xl px-2 py-2 sm:px-3 sm:py-2.5 text-left flex items-center gap-1.5 sm:gap-2 min-h-[46px] sm:min-h-[54px]">
+          <span class="opt-badge shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg font-black text-xs sm:text-sm flex items-center justify-center">D</span>
+          <span id="opt-text-3" class="text-[11px] sm:text-xs md:text-sm font-bold leading-tight break-words">Option D</span>
+        </button>
+      </div>
+
+      <!-- Primary Right-Side Action Button -->
+      <button id="btn-action" type="button" class="shrink-0 px-4 sm:px-7 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-base tracking-wider shadow-lg border border-emerald-300/40 active:scale-95 transition flex items-center justify-center gap-1.5 min-w-[84px] sm:min-w-[126px]">
+        <span id="btn-action-icon" class="text-base sm:text-lg">🚆</span>
+        <span id="btn-action-label">GO</span>
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- Game Details Modal (Opened by '?' Button) -->
+  <div id="info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-surface rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <span id="info-modal-icon" class="text-2xl">🚆</span>
+          <h3 id="info-modal-title" class="text-lg font-black">Train Track Bachao</h3>
+        </div>
+        <button id="btn-close-info" type="button" class="w-8 h-8 rounded-lg bg-slate-500/20 font-bold text-sm">✕</button>
+      </div>
+      <p id="info-modal-desc" class="text-xs sm:text-sm opacity-90 leading-relaxed mb-5"></p>
+      <button id="btn-got-it-info" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm active:scale-95 transition">
+        Samajh Gaya, Khelein!
+      </button>
+    </div>
+  </div>
+
+  <!-- Custom JSON MCQ Importer & Missed Review Modal (Opened by '📥' Button) -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-surface rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base sm:text-lg font-black">Custom MCQ Bank (JSON)</h3>
+        <button id="btn-close-import" type="button" class="w-8 h-8 rounded-lg bg-slate-500/20 font-bold text-sm">✕</button>
+      </div>
+      <p class="text-xs opacity-80 mb-2">
+        Apne 10,000+ MCQs ka JSON array paste karein (<code class="font-mono">{"q":"...","options":["A","B","C","D"],"ans":0,"tag":"Polity"}</code>):
+      </p>
+      <textarea id="json-input" rows="5" class="w-full rounded-xl p-3 text-xs font-mono bg-slate-900 text-emerald-300 border border-slate-700 focus:outline-none" placeholder='[{"q":"Article 17 is related to?","options":["Titles","Untouchability","Speech","Life"],"ans":1,"tag":"Polity"}]'></textarea>
+      <div class="grid grid-cols-3 gap-2 mt-3">
+        <button id="btn-apply-json" type="button" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Load JSON</button>
+        <button id="btn-retry-missed" type="button" class="py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs">
+          Missed (<span id="missed-count">0</span>)
+        </button>
+        <button id="btn-reset-default" type="button" class="py-2 rounded-xl bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs">Default 36</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over (7 Lives Khatam) Modal -->
+  <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="hud-surface rounded-3xl p-6 max-w-md w-full shadow-2xl text-center border-2 border-rose-500/50">
+      <div class="text-4xl mb-2">💔</div>
+      <h3 class="text-xl sm:text-2xl font-black text-rose-500">7 LIVES KHATAM!</h3>
+      <p class="text-xs sm:text-sm opacity-90 mt-2 leading-relaxed">
+        Saari 7 lives khatam ho gayi hain! Ab yeh subset <b>shuru se (Question 1)</b> dubara start hoga.
+      </p>
+      <div class="mt-4 text-xs font-bold opacity-75" id="gameover-countdown">Restarting from Q1 in 3s...</div>
+      <div class="flex gap-2 mt-4">
+        <button id="btn-gameover-restart" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm active:scale-95 transition">
+          Restart Now (Q1)
+        </button>
+        <button id="btn-gameover-back" type="button" class="px-4 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-500 text-white font-bold text-sm active:scale-95 transition">
+          ← Back
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subset Complete Modal -->
+  <div id="complete-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="hud-surface rounded-3xl p-6 max-w-md w-full shadow-2xl text-center border-2 border-emerald-500/50">
+      <div class="text-4xl mb-2">🏆</div>
+      <h3 class="text-xl sm:text-2xl font-black text-emerald-500">SUBSET COMPLETE!</h3>
+      <p id="complete-summary" class="text-xs sm:text-sm opacity-90 mt-2 leading-relaxed"></p>
+      <div class="flex gap-2 mt-5">
+        <button id="btn-complete-replay" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm active:scale-95 transition">
+          Play Again (Q1)
+        </button>
+        <button id="btn-complete-back" type="button" class="px-4 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-500 text-white font-bold text-sm active:scale-95 transition">
+          ← Back to Sets
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  window.addEventListener('DOMContentLoaded', function () {
+    try {
+      /**
+       * ============================================================================
+       * 1. BUILT-IN 36 HIGH-YIELD SSC CHSL/CGL POLITY, GK, HISTORY & SCIENCE MCQs
+       * ============================================================================
+       */
+      const DEFAULT_MCQS = [
+        { q: "Which Article of the Indian Constitution abolishes Untouchability?", options: ["Article 15", "Article 17", "Article 18", "Article 21"], ans: 1, tag: "Polity", clue: "Part III, Right to Equality" },
+        { q: "Who presides over a joint sitting of both Houses of Parliament?", options: ["President of India", "Vice President", "Lok Sabha Speaker", "Prime Minister"], ans: 2, tag: "Polity", clue: "Article 108 & 118" },
+        { q: "Which Schedule of the Constitution contains the Anti-Defection Law?", options: ["8th Schedule", "9th Schedule", "10th Schedule", "11th Schedule"], ans: 2, tag: "Polity", clue: "Added by 52nd Amendment, 1985" },
+        { q: "From which country did India borrow the concept of Fundamental Duties?", options: ["USA", "USSR (Russia)", "Ireland", "Canada"], ans: 1, tag: "Polity", clue: "Swaran Singh Committee" },
+        { q: "Which writ literally translates to 'To have the body of'?", options: ["Mandamus", "Certiorari", "Habeas Corpus", "Quo Warranto"], ans: 2, tag: "Polity", clue: "Protects personal liberty" },
+        { q: "A Money Bill can be introduced ONLY in which House of Parliament?", options: ["Rajya Sabha", "Lok Sabha", "Either House", "Joint Session"], ans: 1, tag: "Polity", clue: "Article 110" },
+        { q: "Who appoints the Comptroller and Auditor General (CAG) of India?", options: ["Prime Minister", "Chief Justice", "President of India", "Finance Minister"], ans: 2, tag: "Polity", clue: "Article 148" },
+        { q: "Which Constitutional Amendment is famously known as the 'Mini Constitution'?", options: ["42nd Amendment", "44th Amendment", "73rd Amendment", "86th Amendment"], ans: 0, tag: "Polity", clue: "Enacted in 1976" },
+        { q: "Under which Article is the Finance Commission constituted every 5 years?", options: ["Article 260", "Article 280", "Article 315", "Article 324"], ans: 1, tag: "Polity", clue: "Tax distribution body" },
+        { q: "What is the minimum age required to become a member of the Rajya Sabha?", options: ["21 years", "25 years", "30 years", "35 years"], ans: 2, tag: "Polity", clue: "5 years more than Lok Sabha" },
+        { q: "Which river is known as 'Dakshin Ganga' (Ganga of the South)?", options: ["Krishna River", "Kaveri River", "Godavari River", "Mahanadi River"], ans: 2, tag: "Geography", clue: "Longest peninsular river" },
+        { q: "Kaziranga National Park in Assam is world-famous for protecting:", options: ["Asiatic Lion", "One-horned Rhino", "Snow Leopard", "Bengal Tiger"], ans: 1, tag: "Static GK", clue: "UNESCO World Heritage Site" },
+        { q: "Which battle in 1757 laid the foundation of British rule in India?", options: ["Battle of Buxar", "Battle of Plassey", "Battle of Panipat", "Battle of Wandiwash"], ans: 1, tag: "History", clue: "Robert Clive vs Siraj-ud-Daulah" },
+        { q: "Who founded the 'Forward Bloc' in 1939?", options: ["Bhagat Singh", "Subhas Chandra Bose", "Jawaharlal Nehru", "C.R. Das"], ans: 1, tag: "History", clue: "Netaji" },
+        { q: "Which atmospheric layer contains the protective Ozone Layer?", options: ["Troposphere", "Stratosphere", "Mesosphere", "Thermosphere"], ans: 1, tag: "Geography", clue: "Second layer above Earth" },
+        { q: "What is the SI unit of Electric Current?", options: ["Volt", "Ohm", "Ampere", "Watt"], ans: 2, tag: "Science", clue: "Measured by Ammeter" },
+        { q: "Which vitamin is essential for normal blood clotting in humans?", options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K"], ans: 3, tag: "Science", clue: "Phylloquinone" },
+        { q: "Which gland is called the 'Master Gland' of the human endocrine system?", options: ["Thyroid Gland", "Pituitary Gland", "Adrenal Gland", "Pancreas"], ans: 1, tag: "Science", clue: "Located at base of brain" },
+        { q: "What is the chemical name of common Baking Soda?", options: ["Sodium Carbonate", "Sodium Bicarbonate", "Calcium Carbonate", "Sodium Chloride"], ans: 1, tag: "Science", clue: "NaHCO3" },
+        { q: "Which planet is known as 'Earth's Twin' due to similar size and mass?", options: ["Mars", "Mercury", "Venus", "Jupiter"], ans: 2, tag: "Geography", clue: "Hottest planet in solar system" },
+        { q: "Who was the first Indian to win an individual Olympic Gold Medal?", options: ["Neeraj Chopra", "Abhinav Bindra", "Rajyavardhan Rathore", "Sushil Kumar"], ans: 1, tag: "Static GK", clue: "2008 Beijing Shooting" },
+        { q: "The famous Hornbill Festival is celebrated annually in which state?", options: ["Manipur", "Nagaland", "Mizoram", "Meghalaya"], ans: 1, tag: "Static GK", clue: "Festival of Festivals" },
+        { q: "Which Article empowers the President to declare National Emergency?", options: ["Article 352", "Article 356", "Article 360", "Article 368"], ans: 0, tag: "Polity", clue: "War or armed rebellion" },
+        { q: "A 'Light Year' is an astronomical unit used to measure:", options: ["Time", "Distance", "Speed of Light", "Star Brightness"], ans: 1, tag: "Science", clue: "9.46 trillion km" },
+        { q: "Which metal exists in liquid state at room temperature?", options: ["Gallium", "Mercury", "Bromine", "Sodium"], ans: 1, tag: "Science", clue: "Used in thermometers" },
+        { q: "Who authored the famous historical account 'Indica'?", options: ["Kautilya", "Megasthenes", "Fa-Hien", "Hiuen Tsang"], ans: 1, tag: "History", clue: "Greek envoy to Chandragupta" },
+        { q: "The Sundarbans delta is formed by the confluence of which rivers?", options: ["Ganga & Yamuna", "Ganga & Brahmaputra", "Indus & Jhelum", "Krishna & Godavari"], ans: 1, tag: "Geography", clue: "Largest mangrove forest" },
+        { q: "Which cell organelle is famously known as the 'Powerhouse of the Cell'?", options: ["Ribosome", "Lysosome", "Mitochondria", "Golgi Body"], ans: 2, tag: "Science", clue: "Generates ATP" },
+        { q: "Panchayati Raj was given constitutional status by which Amendment?", options: ["71st Amendment", "73rd Amendment", "74th Amendment", "86th Amendment"], ans: 1, tag: "Polity", clue: "Added 11th Schedule" },
+        { q: "Which gas is the primary contributor to the Earth's Greenhouse Effect?", options: ["Nitrogen", "Carbon Dioxide", "Oxygen", "Argon"], ans: 1, tag: "Science", clue: "CO2" },
+        { q: "Who was the Chairman of the Drafting Committee of the Indian Constitution?", options: ["Dr. Rajendra Prasad", "Dr. B.R. Ambedkar", "Jawaharlal Nehru", "Sardar Patel"], ans: 1, tag: "Polity", clue: "Father of Indian Constitution" },
+        { q: "Which mountain pass connects Srinagar to Leh in Ladakh?", options: ["Nathu La", "Zoji La", "Rohtang Pass", "Shipki La"], ans: 1, tag: "Geography", clue: "Located in Dras sector" },
+        { q: "What is the hardest naturally occurring substance on Earth?", options: ["Graphite", "Quartz", "Diamond", "Titanium"], ans: 2, tag: "Science", clue: "Allotrope of Carbon" },
+        { q: "In which year did Mahatma Gandhi launch the Quit India Movement?", options: ["1920", "1930", "1942", "1945"], ans: 2, tag: "History", clue: "Do or Die slogan" },
+        { q: "Which Indian city is known as the 'Silicon Valley of India'?", options: ["Hyderabad", "Pune", "Bengaluru", "Chennai"], ans: 2, tag: "Static GK", clue: "Capital of Karnataka" },
+        { q: "Which mission by ISRO successfully landed near the Moon's South Pole in 2023?", options: ["Chandrayaan-1", "Chandrayaan-2", "Chandrayaan-3", "Aditya-L1"], ans: 2, tag: "Current Affairs", clue: "Vikram Lander & Pragyan Rover" }
+      ];
+
+      /**
+       * ============================================================================
+       * 2. WEB AUDIO + SPEECH ENGINE (SFX, 7 CRORE VOICEOVER & BUM DIGGY BEAT)
+       * ============================================================================
+       */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.danceInterval = null;
+        }
+        init() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (_) {}
+        }
+        stopLoops() {
+          if (this.danceInterval) {
+            clearInterval(this.danceInterval);
+            this.danceInterval = null;
+          }
+          try {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+          } catch (_) {}
+        }
+        tone(freq, type, dur, vol = 0.16, slide = null) {
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slide) osc.frequency.exponentialRampToValueAtTime(slide, this.ctx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+          } catch (_) {}
+        }
+        noise(dur, vol = 0.2, cutoff = 1000) {
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const len = Math.floor(this.ctx.sampleRate * dur);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = cutoff;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start();
+          } catch (_) {}
+        }
+        step() { this.tone(320, 'sine', 0.08, 0.12, 220); }
+        cannon() { this.noise(0.32, 0.3, 460); this.tone(155, 'triangle', 0.25, 0.24, 45); }
+        pop() { this.tone(540, 'sine', 0.14, 0.22, 1080); }
+        puppyBark() {
+          this.tone(420, 'triangle', 0.09, 0.16, 620);
+          setTimeout(() => this.tone(480, 'triangle', 0.11, 0.18, 340), 110);
+        }
+        boom() { this.noise(0.95, 0.4, 320); this.tone(95, 'sawtooth', 0.75, 0.28, 28); }
+        trainHorn() { this.tone(174.6, 'sawtooth', 0.7, 0.14); this.tone(220.0, 'sawtooth', 0.7, 0.14); }
+        splash() { this.noise(0.6, 0.28, 1800); }
+        fireRoar() { this.noise(1.1, 0.3, 650); }
+        growl() { this.tone(110, 'sawtooth', 0.6, 0.24, 55); }
+        angelHarp() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 'sine', 0.55, 0.13), i * 80));
+        }
+        kbcSevenCrore() {
+          const notes = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+          notes.forEach((f, i) => {
+            setTimeout(() => {
+              this.tone(f, 'sawtooth', 0.55, 0.15);
+              this.tone(f * 0.5, 'triangle', 0.6, 0.18);
+            }, i * 95);
+          });
+          try {
+            if (window.speechSynthesis) {
+              window.speechSynthesis.cancel();
+              const utter = new SpeechSynthesisUtterance("Saat Crore! 7 Crore!");
+              utter.pitch = 0.62;
+              utter.rate = 0.88;
+              utter.volume = 1.0;
+              window.speechSynthesis.speak(utter);
+            }
+          } catch (_) {}
+        }
+        bumDiggyBeat() {
+          this.stopLoops();
+          const pattern = [
+            { f: 130.8, m: 523.25, d: 0.16 },
+            { f: 196.0, m: 659.25, d: 0.12 },
+            { f: 196.0, m: 587.33, d: 0.12 },
+            { f: 146.8, m: 659.25, d: 0.14 },
+            { f: 196.0, m: 783.99, d: 0.14 },
+            { f: 130.8, m: 659.25, d: 0.16 }
+          ];
+          let step = 0;
+          const playStep = () => {
+            const n = pattern[step % pattern.length];
+            this.tone(n.f, 'triangle', n.d, 0.22, n.f * 0.72);
+            this.tone(n.m, 'square', n.d * 0.9, 0.10);
+            step++;
+          };
+          playStep();
+          this.danceInterval = setInterval(playStep, 185);
+        }
+        victory() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.32, 0.18), i * 80));
+        }
+        defeat() {
+          [330, 277, 220, 165].forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.28, 0.16), i * 100));
+        }
+      }
+      const sfx = new SoundEngine();
+
+      /**
+       * ============================================================================
+       * 3. APPLICATION STATE & WORLD METADATA
+       * ============================================================================
+       */
+      const FIXED_X = [-6, -2, 2, 6]; // Strict left-to-right alignment for Option A, B, C, D
+      const WORLDS = ['TRACKS', 'BUBBLES', 'KBC', 'RESCUE', 'ROOMS'];
+      const WORLD_META = {
+        TRACKS: {
+          gameName: 'Train Track Bachao',
+          gameDesc: 'Saamne 4 railway tracks hain. Sahi option wale track par apne player ko khada karo—baaki 3 galat tracks par peeche se tez trains aayengi! Sahi jawab par VIP Golden Bullet Train aur fireworks aayenge!',
+          icon: '🚆',
+          actionText: 'GO'
+        },
+        BUBBLES: {
+          gameName: 'Balloon & Bubble Blaster',
+          gameDesc: 'Hawa mein 4 colorful balloons/bubbles udd rahe hain. Cannon se sahi answer wale balloon ko phodo—galat phoda toh bomb girega! Sahi phoda toh baaki balloons se cute puppies aur phool barsenge!',
+          icon: '💥',
+          actionText: 'FIRE'
+        },
+        KBC: {
+          gameName: 'KBC Ka Crorepati',
+          gameDesc: 'Royal marble stage par sahi option lock karo. Mushkil sawal par 50:50, Angel, Clue ya 2x Try use karo—sahi jawab par "7 CRORE!" ka dhamaka hoga!',
+          icon: '🔒',
+          actionText: 'LOCK'
+        },
+        RESCUE: {
+          gameName: 'Asli Insaan Bachao',
+          gameDesc: 'Aag mein 4 log ghire hain, jinme se 3 roop badal kar chhupe hue monsters hain! Sahi answer dekar paani ki balti se asli insaan ko bachao—baaki 3 monsters aag mein jal jayenge aur bacha hua insaan Bum Diggy Diggy dance karega!',
+          icon: '💦',
+          actionText: 'SAVE'
+        },
+        ROOMS: {
+          gameName: 'Surakshit Kamra',
+          gameDesc: 'Saamne 4 garden rooms hain. Sahi option wale safe room mein ghuso—baaki 3 kamron mein aag lag jayegi aur safe room mein golden treasure khulega!',
+          icon: '🚪',
+          actionText: 'ENTER'
+        }
+      };
+
+      let savedTheme = 'day';
+      try {
+        if (localStorage.getItem('mcq_3d_theme') === 'night') savedTheme = 'night';
+      } catch (_) {}
+
+      let initialBank = [...DEFAULT_MCQS];
+      let initialTitle = '';
+      let initialReturnUrl = 'index.html';
+      try {
+        const rawPayload = localStorage.getItem('quizee_arena_payload') || sessionStorage.getItem('quizee_arena_payload');
+        if (rawPayload) {
+          const parsed = JSON.parse(rawPayload);
+          if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+            initialBank = parsed.questions;
+            initialTitle = parsed.title || '';
+            initialReturnUrl = parsed.returnUrl || 'index.html';
+          }
+        }
+      } catch (_) {}
+
+      const state = {
+        theme: savedTheme,
+        mcqBank: initialBank,
+        arenaTitle: initialTitle,
+        returnUrl: initialReturnUrl,
+        missedBank: [],
+        qIndex: 0,
+        lives: 7,
+        maxLives: 7,
+        correctCount: 0,
+        world: 'TRACKS',
+        lastWorld: '',
+        phase: 'PLAYING',
+        selectedIdx: 0,
+        eliminated: [],
+        doubleDip: false,
+        wd: {}
+      };
+
+      /**
+       * ============================================================================
+       * 4. THREE.JS RENDERER, SCENE, CAMERA & DAY/NIGHT SKY SYSTEM
+       * ============================================================================
+       */
+      if (typeof THREE === 'undefined') {
+        throw new Error('Three.js library failed to load. Please check your internet connection.');
+      }
+
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(52, Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight), 0.1, 260);
+      camera.position.set(0, 7.6, 15.8);
+      const camTargetPos = new THREE.Vector3(0, 7.6, 15.8);
+      const camTargetLook = new THREE.Vector3(0, 1.8, -3.5);
+      const camCurrentLook = new THREE.Vector3(0, 1.8, -3.5);
+      let camShake = 0;
+
+      const camIntro = {
+        active: false,
+        elapsed: 0,
+        duration: 1.05,
+        orbitRadius: 19.0,
+        startHeight: 17.5,
+        orbitDirection: 1
+      };
+
+      function triggerCameraSwoop() {
+        camIntro.active = true;
+        camIntro.elapsed = 0;
+        camIntro.orbitDirection = Math.random() > 0.5 ? 1 : -1;
+        camIntro.orbitRadius = Math.hypot(camTargetPos.x, camTargetPos.z) + 4.0;
+        camIntro.startHeight = camTargetPos.y + 9.2;
+        camCurrentLook.set(camTargetLook.x, camTargetLook.y + 1.5, camTargetLook.z);
+      }
+
+      // Lights
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.85);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      sunLight.position.set(18, 32, 20);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 512;
+      sunLight.shadow.mapSize.height = 512;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 90;
+      const shadowBound = 22;
+      sunLight.shadow.camera.left = -shadowBound;
+      sunLight.shadow.camera.right = shadowBound;
+      sunLight.shadow.camera.top = shadowBound;
+      sunLight.shadow.camera.bottom = -shadowBound;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let interactiveTargets = [];
+
+      // Day & Night Environment Controller
+      let activeSkyConfig = { daySky: 0x7dd3fc, fogDensity: 0.0085 };
+      let nightEnvGroup = null;
+
+      function createStarfieldAndMoon() {
+        const ng = new THREE.Group();
+
+        // Twinkling 3D Starfield
+        const starCount = 460;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.random() * Math.PI * 0.44;
+          const r = 95 + Math.random() * 25;
+          starPositions[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
+          starPositions[i * 3 + 1] = Math.cos(phi) * r + 8;
+          starPositions[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r - 15;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.78, transparent: true, opacity: 0.9 });
+        const stars = new THREE.Points(starGeo, starMat);
+        ng.add(stars);
+
+        // Glowing Full Moon + Halo
+        const moon = new THREE.Mesh(
+          new THREE.SphereGeometry(4.2, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+        );
+        moon.position.set(-25, 33, -68);
+        const moonHalo = new THREE.Mesh(
+          new THREE.SphereGeometry(6.2, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.16 })
+        );
+        moon.add(moonHalo);
+        ng.add(moon);
+
+        // Warm Glowing Arena Lanterns
+        [-9.5, 9.5].forEach(lx => {
+          [-4.5, 3.5].forEach(lz => {
+            const post = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.1, 0.14, 3.4, 8),
+              new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+            );
+            post.position.set(lx, 1.7, lz);
+            const bulb = new THREE.Mesh(
+              new THREE.SphereGeometry(0.32, 12, 12),
+              new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+            );
+            bulb.position.y = 1.75;
+            post.add(bulb);
+            ng.add(post);
+          });
+        });
+
+        const warmLightL = new THREE.PointLight(0xfbbf24, 1.35, 26);
+        warmLightL.position.set(-8.5, 3.8, 0);
+        const warmLightR = new THREE.PointLight(0xfbbf24, 1.35, 26);
+        warmLightR.position.set(8.5, 3.8, 0);
+        ng.add(warmLightL, warmLightR);
+
+        ng.userData = { starMat };
+        return ng;
+      }
+
+      function applyThemeToScene() {
+        const isNight = state.theme === 'night';
+        document.body.classList.toggle('theme-night', isNight);
+        document.body.classList.toggle('theme-day', !isNight);
+
+        const themeBtn = document.getElementById('btn-theme-toggle');
+        if (themeBtn) {
+          themeBtn.textContent = isNight ? '☀️' : '🌙';
+          themeBtn.title = isNight ? 'Switch to Day Mode' : 'Switch to Night Mode';
+        }
+
+        if (isNight) {
+          const nightSky = 0x090d16;
+          scene.background = new THREE.Color(nightSky);
+          scene.fog = new THREE.FogExp2(nightSky, activeSkyConfig.fogDensity * 1.15);
+          hemiLight.color.setHex(0x64748b);
+          hemiLight.groundColor.setHex(0x0f172a);
+          hemiLight.intensity = 0.65;
+          sunLight.color.setHex(0x93c5fd);
+          sunLight.intensity = 0.58;
+          renderer.toneMappingExposure = 1.02;
+
+          if (!nightEnvGroup) nightEnvGroup = createStarfieldAndMoon();
+          if (!worldGroup.children.includes(nightEnvGroup)) worldGroup.add(nightEnvGroup);
+          nightEnvGroup.visible = true;
+        } else {
+          scene.background = new THREE.Color(activeSkyConfig.daySky);
+          scene.fog = new THREE.FogExp2(activeSkyConfig.daySky, activeSkyConfig.fogDensity);
+          hemiLight.color.setHex(0xe0f2fe);
+          hemiLight.groundColor.setHex(0x3f6212);
+          hemiLight.intensity = 0.85;
+          sunLight.color.setHex(0xfffbeb);
+          sunLight.intensity = 1.15;
+          renderer.toneMappingExposure = 1.06;
+
+          if (nightEnvGroup) nightEnvGroup.visible = false;
+        }
+      }
+
+      /**
+       * ============================================================================
+       * 5. PROCEDURAL TEXTURES, 3D OPTION BOARDS, PARTICLES & CHARACTER MODELS
+       * ============================================================================
+       */
+      function makeProceduralTexture(type) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+
+        if (type === 'grass') {
+          ctx.fillStyle = '#3f7d20';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 1500; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? '#4d9329' : '#326618';
+            ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 7);
+          }
+        } else if (type === 'stone') {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 3;
+          for (let y = 0; y < 256; y += 32) {
+            const offset = (y / 32) % 2 === 0 ? 0 : 32;
+            for (let x = -32; x < 256; x += 64) {
+              ctx.fillStyle = `hsl(215, 16%, ${52 + Math.random() * 14}%)`;
+              ctx.fillRect(x + offset + 2, y + 2, 60, 28);
+              ctx.strokeRect(x + offset, y, 64, 32);
+            }
+          }
+        } else if (type === 'marble') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.7)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 14; i++) {
+            ctx.beginPath();
+            ctx.moveTo(0, Math.random() * 256);
+            ctx.bezierCurveTo(85, Math.random() * 256, 170, Math.random() * 256, 256, Math.random() * 256);
+            ctx.stroke();
+          }
+        } else if (type === 'gravel') {
+          ctx.fillStyle = '#57534e';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 1600; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? '#78716c' : '#44403c';
+            ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      const TEX = {
+        grass: makeProceduralTexture('grass'),
+        stone: makeProceduralTexture('stone'),
+        marble: makeProceduralTexture('marble'),
+        gravel: makeProceduralTexture('gravel')
+      };
+
+      function roundRect(ctx, x, y, w, h, r, fill) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        if (fill) ctx.fill();
+      }
+
+      function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
+        const words = String(text).split(' ');
+        let line = '';
+        const lines = [];
+        for (let i = 0; i < words.length; i++) {
+          const test = line + words[i] + ' ';
+          if (ctx.measureText(test).width > maxW && i > 0) {
+            lines.push(line.trim());
+            line = words[i] + ' ';
+          } else {
+            line = test;
+          }
+        }
+        lines.push(line.trim());
+        const startY = lines.length === 1 ? y + 26 : y - 8;
+        lines.slice(0, 2).forEach((l, idx) => {
+          ctx.fillText(l, x, startY + idx * lineH);
+        });
+      }
+
+      function createOptionSign(letter, text, accentColor = '#0284c7') {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 440;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#0f172a';
+        roundRect(ctx, 12, 12, 1000, 416, 42, true);
+
+        ctx.fillStyle = '#fffbeb';
+        roundRect(ctx, 24, 24, 976, 392, 32, true);
+
+        ctx.fillStyle = accentColor;
+        roundRect(ctx, 24, 24, 976, 92, 32, true);
+        ctx.fillRect(24, 78, 976, 38);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 54px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`OPTION ${letter}`, 512, 72);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 56px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        wrapCanvasText(ctx, text, 512, 224, 910, 68);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(3.6, 1.55, 1);
+        return sprite;
+      }
+
+      // Particles (pooled materials + capped count for 60fps mobile smoothness)
+      const particles = [];
+      const pGeo = new THREE.SphereGeometry(0.16, 6, 6);
+      const particleMatCache = new Map();
+      const MAX_PARTICLES = 220;
+
+      function getParticleMat(color) {
+        if (!particleMatCache.has(color)) {
+          particleMatCache.set(color, new THREE.MeshBasicMaterial({ color }));
+        }
+        return particleMatCache.get(color);
+      }
+
+      function emitParticles(pos, color, count = 20, speed = 7, grav = -14, size = 1) {
+        const mat = getParticleMat(color);
+        for (let i = 0; i < count; i++) {
+          if (particles.length >= MAX_PARTICLES) {
+            const oldest = particles.shift();
+            if (oldest && oldest.m) scene.remove(oldest.m);
+          }
+          const m = new THREE.Mesh(pGeo, mat);
+          m.position.copy(pos);
+          m.scale.setScalar(size * (0.5 + Math.random() * 0.8));
+          const a = Math.random() * Math.PI * 2;
+          const spd = speed * (0.35 + Math.random() * 0.75);
+          const vel = new THREE.Vector3(
+            Math.cos(a) * spd,
+            Math.abs(Math.sin(a * 1.3)) * spd + 2.2,
+            Math.sin(a) * spd
+          );
+          scene.add(m);
+          particles.push({ m, vel, life: 1, decay: 0.9 + Math.random() * 0.7, grav });
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            scene.remove(p.m);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.vel.y += p.grav * dt;
+          p.m.position.addScaledVector(p.vel, dt);
+          p.m.scale.setScalar(Math.max(0.01, p.life));
+        }
+      }
+
+      function addScenicBackdrop(skyHex = 0x7dd3fc, fogDensity = 0.0085) {
+        activeSkyConfig = { daySky: skyHex, fogDensity };
+
+        const mtnMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+        const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+        for (let i = 0; i < 14; i++) {
+          const angle = (i / 14) * Math.PI * 2;
+          const dist = 68 + (i % 3) * 10;
+          const h = 18 + (i % 4) * 6;
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(16, h, 7), mtnMat);
+          cone.position.set(Math.cos(angle) * dist, h / 2 - 2, Math.sin(angle) * dist);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(5.5, h * 0.35, 7), snowMat);
+          cap.position.y = h * 0.33;
+          cone.add(cap);
+          worldGroup.add(cone);
+        }
+
+        const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+        for (let i = 0; i < 10; i++) {
+          const cg = new THREE.Group();
+          for (let b = 0; b < 4; b++) {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random() * 1.4, 10, 10), cloudMat);
+            puff.position.set(b * 2.2 - 3, Math.random() * 0.8, Math.random() * 1.5);
+            cg.add(puff);
+          }
+          cg.position.set((Math.random() - 0.5) * 90, 22 + Math.random() * 8, -25 - Math.random() * 35);
+          worldGroup.add(cg);
+        }
+
+        applyThemeToScene();
+      }
+
+      function createPineTree(scale = 1) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.32, 1.8, 8),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+        );
+        trunk.position.y = 0.9;
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+        [1.6, 1.25, 0.9].forEach((r, idx) => {
+          const tier = new THREE.Mesh(new THREE.ConeGeometry(r, 1.8, 8), leafMat);
+          tier.position.y = 2.1 + idx * 1.05;
+          tier.castShadow = true;
+          g.add(tier);
+        });
+        g.scale.setScalar(scale);
+        return g;
+      }
+
+      function createCutePuppy(furHex = 0xd97706) {
+        const pg = new THREE.Group();
+        const furMat = new THREE.MeshStandardMaterial({ color: furHex, roughness: 0.65 });
+        const earMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.82), furMat);
+        body.position.y = 0.38;
+        body.castShadow = true;
+        pg.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), furMat);
+        head.position.set(0, 0.68, 0.36);
+        head.castShadow = true;
+
+        const earL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.16), earMat);
+        earL.position.set(-0.26, 0.02, 0);
+        earL.rotation.z = 0.25;
+        const earR = earL.clone();
+        earR.position.x = 0.26;
+        earR.rotation.z = -0.25;
+
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+        nose.position.set(0, -0.02, 0.27);
+        head.add(earL, earR, nose);
+        pg.add(head);
+
+        const legGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.26, 8);
+        [[-0.18, 0.26], [0.18, 0.26], [-0.18, -0.26], [0.18, -0.26]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(legGeo, furMat);
+          leg.position.set(lx, 0.13, lz);
+          pg.add(leg);
+        });
+
+        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.36, 8), furMat);
+        tail.position.set(0, 0.56, -0.45);
+        tail.rotation.x = -0.6;
+        pg.add(tail);
+
+        pg.userData = { tail };
+        return pg;
+      }
+
+      function createFlower3D(petalHex = 0xf43f5e) {
+        const fg = new THREE.Group();
+        const center = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+        );
+        fg.add(center);
+
+        const petalMat = new THREE.MeshStandardMaterial({ color: petalHex, roughness: 0.4 });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), petalMat);
+          petal.scale.set(1.2, 0.35, 0.85);
+          petal.position.set(Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22);
+          petal.rotation.y = -a;
+          fg.add(petal);
+        }
+        return fg;
+      }
+
+      function createHumanCharacter(archetype = 'player', outfitHex = 0x2563eb) {
+        const root = new THREE.Group();
+        const skinHex = archetype === 'oldwoman' ? 0xfde68a : 0xfcd34d;
+        const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.45 });
+        const clothMat = new THREE.MeshStandardMaterial({ color: outfitHex, roughness: 0.55 });
+        const pantMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+        const isGirl = archetype === 'girl';
+        const isOld = archetype === 'oldwoman';
+        const isGlamour = archetype === 'glamour';
+        const torsoH = isGirl ? 0.78 : 1.08;
+
+        const legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.65, 10);
+        const legL = new THREE.Mesh(legGeo, isGlamour || isOld ? clothMat : pantMat);
+        legL.position.set(-0.15, 0.35, 0);
+        legL.castShadow = true;
+        const legR = legL.clone();
+        legR.position.x = 0.15;
+        root.add(legL, legR);
+
+        const torsoGeo = (isGirl || isOld || isGlamour)
+          ? new THREE.CylinderGeometry(0.22, 0.46, torsoH, 14)
+          : new THREE.CylinderGeometry(0.32, 0.26, torsoH, 14);
+        const torso = new THREE.Mesh(torsoGeo, clothMat);
+        torso.position.y = 0.65 + torsoH / 2;
+        torso.castShadow = true;
+        if (isOld) torso.rotation.x = 0.22;
+        root.add(torso);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.68 + torsoH + 0.32, isOld ? 0.12 : 0);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 18), skinMat);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        const hairColor = isOld ? 0xf1f5f9 : (isGlamour ? 0x1e1b4b : 0x27272a);
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.6 });
+        const hairCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.33, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          hairMat
+        );
+        hairCap.position.y = 0.03;
+        headGroup.add(hairCap);
+
+        if (isGirl) {
+          const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), hairMat);
+          p1.position.set(-0.36, 0.08, -0.05);
+          const p2 = p1.clone();
+          p2.position.x = 0.36;
+          headGroup.add(p1, p2);
+        } else if (isOld) {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), hairMat);
+          bun.position.set(0, 0.32, -0.14);
+          headGroup.add(bun);
+
+          const cane = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 1.15, 8),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          cane.position.set(0.45, 0.57, 0.2);
+          root.add(cane);
+        } else if (isGlamour) {
+          const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.85, 12), hairMat);
+          backHair.position.set(0, -0.32, -0.12);
+          const tiara = new THREE.Mesh(
+            new THREE.TorusGeometry(0.24, 0.03, 8, 20),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 })
+          );
+          tiara.rotation.x = Math.PI / 2 - 0.2;
+          tiara.position.y = 0.24;
+          headGroup.add(backHair, tiara);
+        }
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), eyeMat);
+        eyeL.position.set(-0.11, 0.02, 0.28);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.11;
+        headGroup.add(eyeL, eyeR);
+        root.add(headGroup);
+
+        const armGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.65, 8);
+        const armL = new THREE.Mesh(armGeo, skinMat);
+        armL.position.set(-0.42, 0.65 + torsoH * 0.72, 0);
+        armL.rotation.z = 0.3;
+        const armR = armL.clone();
+        armR.position.x = 0.42;
+        armR.rotation.z = -0.3;
+        root.add(armL, armR);
+
+        if (isGirl) root.scale.setScalar(0.84);
+        root.userData = { torso, headGroup, armL, armR, legL, legR, eyeL, eyeR, skinMat, clothMat, torsoH };
+        return root;
+      }
+
+      function revealTrueMonsterForm(charGroup) {
+        const { headGroup, armL, armR, eyeL, eyeR, skinMat, clothMat } = charGroup.userData;
+        skinMat.color.setHex(0x991b1b);
+        clothMat.color.setHex(0x3b0764);
+        eyeL.material.color.setHex(0xfef08a);
+        eyeR.material.color.setHex(0xfef08a);
+        eyeL.scale.setScalar(2.0);
+        eyeR.scale.setScalar(2.0);
+
+        const hornGeo = new THREE.ConeGeometry(0.1, 0.62, 8);
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.2 });
+        const h1 = new THREE.Mesh(hornGeo, hornMat);
+        h1.position.set(-0.22, 0.38, 0.05);
+        h1.rotation.z = 0.44;
+        const h2 = h1.clone();
+        h2.position.x = 0.22;
+        h2.rotation.z = -0.44;
+
+        const fangGeo = new THREE.ConeGeometry(0.035, 0.14, 6);
+        const fangMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const f1 = new THREE.Mesh(fangGeo, fangMat);
+        f1.position.set(-0.08, -0.14, 0.28);
+        f1.rotation.x = Math.PI;
+        const f2 = f1.clone();
+        f2.position.x = 0.08;
+
+        headGroup.add(h1, h2, f1, f2);
+
+        armL.rotation.z = 2.45;
+        armR.rotation.z = -2.45;
+        charGroup.scale.multiplyScalar(1.36);
+      }
+
+      function animateBumDiggyDance(charGroup, t, baseY = 0.2) {
+        const { torso, headGroup, armL, armR, legL, legR, torsoH } = charGroup.userData;
+        const beat = t * 11.5;
+        const bounce = Math.abs(Math.sin(beat));
+        const sway = Math.sin(beat * 0.5);
+
+        charGroup.position.y = baseY + bounce * 0.34;
+        charGroup.rotation.z = sway * 0.22;
+        charGroup.rotation.y = Math.sin(beat * 0.5) * 0.35;
+
+        torso.rotation.y = -sway * 0.35;
+        headGroup.rotation.z = -sway * 0.28;
+        headGroup.position.y = 0.68 + torsoH + 0.32 + bounce * 0.08;
+
+        armL.rotation.z = 2.35 + Math.sin(beat) * 0.45;
+        armR.rotation.z = -2.35 + Math.cos(beat) * 0.45;
+        armL.position.y = 0.65 + torsoH * 0.92 + Math.sin(beat) * 0.14;
+        armR.position.y = 0.65 + torsoH * 0.92 + Math.cos(beat) * 0.14;
+
+        legL.position.y = 0.35 + Math.max(0, Math.sin(beat)) * 0.16;
+        legR.position.y = 0.35 + Math.max(0, -Math.sin(beat)) * 0.16;
+      }
+
+      /**
+       * ============================================================================
+       * 6. UI HELPERS & ACTION BUTTON CONTROLS
+       * ============================================================================
+       */
+      const elQMeta = document.getElementById('q-meta');
+      const elArenaSetTitle = document.getElementById('arena-set-title');
+      const elLivesHud = document.getElementById('lives-hud');
+      const elLivesHearts = document.getElementById('lives-hearts');
+      const elLivesCount = document.getElementById('lives-count');
+      const elQClue = document.getElementById('q-clue');
+      const elQText = document.getElementById('q-text');
+      const elGameOverModal = document.getElementById('gameover-modal');
+      const elCompleteModal = document.getElementById('complete-modal');
+
+      function updateLivesHUD(shake = false) {
+        if (elLivesHearts) {
+          let html = '';
+          for (let i = 0; i < state.maxLives; i++) {
+            const alive = i < state.lives;
+            html += `<span class="${alive ? '' : 'opacity-25 grayscale'}">${alive ? '❤️' : '🖤'}</span>`;
+          }
+          elLivesHearts.innerHTML = html;
+        }
+        if (elLivesCount) {
+          elLivesCount.textContent = `${state.lives}/${state.maxLives}`;
+        }
+        if (shake && elLivesHud) {
+          elLivesHud.classList.remove('animate-life-loss');
+          void elLivesHud.offsetWidth;
+          elLivesHud.classList.add('animate-life-loss');
+        }
+      }
+
+      let gameOverTimer = null;
+      function restartSubsetFromBeginning() {
+        clearTimeout(gameOverTimer);
+        clearTimeout(autoNextTimer);
+        elGameOverModal.classList.add('hidden');
+        elCompleteModal.classList.add('hidden');
+        state.lives = state.maxLives;
+        state.qIndex = 0;
+        state.correctCount = 0;
+        state.missedBank = [];
+        const missedEl = document.getElementById('missed-count');
+        if (missedEl) missedEl.textContent = '0';
+        updateLivesHUD(false);
+        loadNextQuestion();
+      }
+
+      function triggerGameOverRestart() {
+        clearTimeout(autoNextTimer);
+        clearTimeout(gameOverTimer);
+        elGameOverModal.classList.remove('hidden');
+        let sec = 3;
+        const cdEl = document.getElementById('gameover-countdown');
+        if (cdEl) cdEl.textContent = `Restarting from Q1 in ${sec}s...`;
+        const tick = () => {
+          sec--;
+          if (sec <= 0) {
+            restartSubsetFromBeginning();
+          } else {
+            if (cdEl) cdEl.textContent = `Restarting from Q1 in ${sec}s...`;
+            gameOverTimer = setTimeout(tick, 1000);
+          }
+        };
+        gameOverTimer = setTimeout(tick, 1000);
+      }
+
+      function showSubsetComplete() {
+        clearTimeout(autoNextTimer);
+        const total = state.mcqBank.length;
+        const sumEl = document.getElementById('complete-summary');
+        if (sumEl) {
+          sumEl.textContent = `Shabash! Aapne ${total} questions complete kar liye! Score: ${state.correctCount} / ${total} • Lives Remaining: ${state.lives} / ${state.maxLives}`;
+        }
+        elCompleteModal.classList.remove('hidden');
+        sfx.victory();
+      }
+      const elOptCards = document.querySelectorAll('.opt-card');
+      const elOptTexts = [
+        document.getElementById('opt-text-0'),
+        document.getElementById('opt-text-1'),
+        document.getElementById('opt-text-2'),
+        document.getElementById('opt-text-3')
+      ];
+      const elToast = document.getElementById('event-toast');
+      const elCroreBanner = document.getElementById('crore-banner');
+      const elKbcBar = document.getElementById('kbc-lifelines-bar');
+      const elActionBtn = document.getElementById('btn-action');
+      const elActionIcon = document.getElementById('btn-action-icon');
+      const elActionLabel = document.getElementById('btn-action-label');
+
+      let autoNextTimer = null;
+
+      function showToast(icon, title, sub, duration = 2400) {
+        document.getElementById('toast-icon').textContent = icon;
+        document.getElementById('toast-title').textContent = title;
+        document.getElementById('toast-sub').textContent = sub;
+        elToast.classList.remove('hidden');
+        const card = elToast.firstElementChild;
+        card.classList.remove('animate-toast');
+        void card.offsetWidth;
+        card.classList.add('animate-toast');
+        if (duration > 0) {
+          clearTimeout(showToast._t);
+          showToast._t = setTimeout(() => elToast.classList.add('hidden'), duration);
+        }
+      }
+
+      function triggerSevenCroreBanner() {
+        elCroreBanner.classList.remove('hidden');
+        const box = elCroreBanner.firstElementChild;
+        box.classList.remove('animate-crore');
+        void box.offsetWidth;
+        box.classList.add('animate-crore');
+        clearTimeout(triggerSevenCroreBanner._t);
+        triggerSevenCroreBanner._t = setTimeout(() => elCroreBanner.classList.add('hidden'), 2750);
+      }
+
+      function clearWorld() {
+        sfx.stopLoops();
+        worldGroup.traverse((obj) => {
+          if (obj === nightEnvGroup || (nightEnvGroup && nightEnvGroup.children.includes(obj))) return;
+          if (obj.isSprite && obj.material) {
+            if (obj.material.map) obj.material.map.dispose();
+            obj.material.dispose();
+          }
+        });
+        while (worldGroup.children.length > 0) {
+          worldGroup.remove(worldGroup.children[0]);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          scene.remove(particles[i].m);
+        }
+        particles.length = 0;
+        interactiveTargets = [];
+        elKbcBar.classList.add('hidden');
+        elCroreBanner.classList.add('hidden');
+      }
+
+      function getMCQ() {
+        return state.mcqBank[state.qIndex % state.mcqBank.length];
+      }
+
+      function syncOptionSelectionUI() {
+        elOptCards.forEach((card, idx) => {
+          card.classList.toggle('selected', idx === state.selectedIdx);
+        });
+      }
+
+      function setActionButtonMode(mode, icon, label) {
+        elActionIcon.textContent = icon;
+        elActionLabel.textContent = label;
+        elActionBtn.disabled = false;
+        elActionBtn.classList.remove('opacity-50');
+        if (mode === 'NEXT') {
+          elActionBtn.className = 'shrink-0 px-4 sm:px-7 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs sm:text-base tracking-wider shadow-lg border border-sky-300/40 active:scale-95 transition flex items-center justify-center gap-1.5 min-w-[84px] sm:min-w-[126px]';
+        } else {
+          elActionBtn.className = 'shrink-0 px-4 sm:px-7 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-base tracking-wider shadow-lg border border-emerald-300/40 active:scale-95 transition flex items-center justify-center gap-1.5 min-w-[84px] sm:min-w-[126px]';
+        }
+      }
+
+      /**
+       * ============================================================================
+       * 7. MINI-GAME 1: TRAIN TRACK BACHAO
+       * ============================================================================
+       */
+      function buildTracksWorld(mcq) {
+        addScenicBackdrop(0x7dd3fc, 0.0085);
+        camTargetPos.set(0, 7.6, 15.8);
+        camTargetLook.set(0, 1.8, -3.5);
+
+        TEX.grass.repeat.set(16, 24);
+        const meadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 160),
+          new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.9 })
+        );
+        meadow.rotation.x = -Math.PI / 2;
+        meadow.receiveShadow = true;
+        worldGroup.add(meadow);
+
+        TEX.gravel.repeat.set(6, 24);
+        const embankment = new THREE.Mesh(
+          new THREE.BoxGeometry(18.5, 0.35, 130),
+          new THREE.MeshStandardMaterial({ map: TEX.gravel, roughness: 0.95 })
+        );
+        embankment.position.set(0, 0.17, -25);
+        embankment.receiveShadow = true;
+        worldGroup.add(embankment);
+
+        for (let z = 10; z > -65; z -= 8) {
+          const tL = createPineTree(1.1 + (Math.abs(z) % 3) * 0.25);
+          tL.position.set(-12.5 - (Math.abs(z) % 4), 0, z);
+          const tR = createPineTree(1.1 + (Math.abs(z + 3) % 3) * 0.25);
+          tR.position.set(12.5 + (Math.abs(z) % 4), 0, z - 3);
+          worldGroup.add(tL, tR);
+        }
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+        const tieMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 });
+        const tieGeo = new THREE.BoxGeometry(2.1, 0.12, 0.42);
+        const railGeo = new THREE.BoxGeometry(0.14, 0.2, 130);
+        const tieZList = [];
+        for (let z = 12; z > -70; z -= 1.6) tieZList.push(z);
+        const tieInstanced = new THREE.InstancedMesh(tieGeo, tieMat, FIXED_X.length * tieZList.length);
+        tieInstanced.receiveShadow = true;
+        const dummy = new THREE.Object3D();
+        let tieIdx = 0;
+
+        FIXED_X.forEach((x, idx) => {
+          const r1 = new THREE.Mesh(railGeo, railMat);
+          r1.position.set(x - 0.65, 0.44, -25);
+          const r2 = r1.clone();
+          r2.position.x = x + 0.65;
+          worldGroup.add(r1, r2);
+
+          for (let i = 0; i < tieZList.length; i++) {
+            dummy.position.set(x, 0.36, tieZList[i]);
+            dummy.updateMatrix();
+            tieInstanced.setMatrixAt(tieIdx++, dummy.matrix);
+          }
+
+          const hitPlane = new THREE.Mesh(
+            new THREE.BoxGeometry(3.5, 4.5, 22),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitPlane.position.set(x, 2.2, -2);
+          hitPlane.userData = { optionIdx: idx };
+          worldGroup.add(hitPlane);
+          interactiveTargets.push(hitPlane);
+
+          const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), tieMat);
+          postL.position.set(x - 1.45, 2.0, -4.5);
+          const postR = postL.clone();
+          postR.position.x = x + 1.45;
+          worldGroup.add(postL, postR);
+
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#0284c7');
+          sign.position.set(x, 3.5, -4.5);
+          worldGroup.add(sign);
+        });
+        tieInstanced.instanceMatrix.needsUpdate = true;
+        worldGroup.add(tieInstanced);
+
+        const runner = createHumanCharacter('player', 0x2563eb);
+        runner.position.set(FIXED_X[0], 0.35, 5.2);
+        runner.rotation.y = Math.PI;
+        worldGroup.add(runner);
+
+        function buildTrainMesh(bodyHex, stripeHex) {
+          const tg = new THREE.Group();
+          const chassis = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 2.7, 18),
+            new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.45, roughness: 0.25 })
+          );
+          chassis.position.y = 1.85;
+          chassis.castShadow = true;
+
+          const nose = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.1, 1.2, 2.4, 12),
+            new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.5, roughness: 0.25 })
+          );
+          nose.rotation.z = Math.PI / 2;
+          nose.position.set(0, 1.5, 9.0);
+
+          const stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(2.46, 0.44, 18.1),
+            new THREE.MeshStandardMaterial({ color: stripeHex, metalness: 0.6, roughness: 0.2 })
+          );
+          stripe.position.y = 1.65;
+
+          const glass = new THREE.Mesh(
+            new THREE.BoxGeometry(2.0, 0.75, 0.25),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 })
+          );
+          glass.position.set(0, 2.55, 9.02);
+
+          const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+          const hl1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), hlMat);
+          hl1.position.set(-0.7, 1.2, 9.65);
+          const hl2 = hl1.clone();
+          hl2.position.x = 0.7;
+
+          tg.add(chassis, nose, stripe, glass, hl1, hl2);
+          return tg;
+        }
+
+        const trains = [];
+        for (let i = 0; i < 4; i++) {
+          const tg = buildTrainMesh(0xdc2626, 0xfacc15);
+          tg.position.set(FIXED_X[i], 0.35, -75);
+          tg.visible = false;
+          worldGroup.add(tg);
+          trains.push(tg);
+        }
+
+        const vipTrain = buildTrainMesh(0xf59e0b, 0xffffff);
+        vipTrain.position.set(FIXED_X[0], 0.35, -65);
+        vipTrain.visible = false;
+        worldGroup.add(vipTrain);
+
+        state.wd = { runner, trains, vipTrain, rushing: false, knocked: false, celebrating: false, knockVel: new THREE.Vector3() };
+      }
+
+      function updateTracksWorld(dt, t) {
+        const wd = state.wd;
+        const targetX = FIXED_X[state.selectedIdx];
+
+        if (wd.celebrating) {
+          const jumpPhase = Math.abs(Math.sin(t * 7.5));
+          wd.runner.position.y = 0.35 + jumpPhase * 1.45;
+          wd.runner.rotation.x = Math.sin(t * 7.5) * 0.45;
+          wd.runner.userData.armL.rotation.z = 2.6;
+          wd.runner.userData.armR.rotation.z = -2.6;
+
+          wd.vipTrain.visible = true;
+          wd.vipTrain.position.x = FIXED_X[state.selectedIdx];
+          if (wd.vipTrain.position.z < -8.2) {
+            wd.vipTrain.position.z += 38 * dt;
+          }
+          if (Math.random() < 0.25) {
+            const fx = FIXED_X[state.selectedIdx] + (Math.random() - 0.5) * 8;
+            const fy = 6.5 + Math.random() * 4;
+            const colors = [0xfacc15, 0x38bdf8, 0xf43f5e, 0x10b981];
+            emitParticles(new THREE.Vector3(fx, fy, -4), colors[Math.floor(Math.random() * colors.length)], 14, 8, -6, 1.0);
+          }
+        } else if (!wd.knocked) {
+          wd.runner.position.x += (targetX - wd.runner.position.x) * Math.min(1, dt * 14);
+          wd.runner.position.y = 0.35 + Math.abs(Math.sin(t * 9)) * 0.12;
+          wd.runner.rotation.z = (targetX - wd.runner.position.x) * -0.14;
+        } else {
+          wd.runner.position.addScaledVector(wd.knockVel, dt);
+          wd.knockVel.y -= 22 * dt;
+          wd.runner.rotation.x += 10 * dt;
+          wd.runner.rotation.z += 12 * dt;
+        }
+
+        if (wd.rushing) {
+          const mcq = getMCQ();
+          wd.trains.forEach((tr, idx) => {
+            if (idx !== mcq.ans) {
+              tr.visible = true;
+              tr.position.z += 64 * dt;
+              if (Math.random() < 0.45) {
+                emitParticles(new THREE.Vector3(tr.position.x, 0.5, tr.position.z + 8), 0xfbbf24, 2, 4, -10, 0.55);
+              }
+              if (!wd.knocked && idx === state.selectedIdx && tr.position.z + 9.2 >= wd.runner.position.z - 0.5 && tr.position.z - 9 <= wd.runner.position.z + 0.5) {
+                wd.knocked = true;
+                wd.knockVel.set((Math.random() - 0.5) * 14, 15, 22);
+                camShake = 0.9;
+                sfx.boom();
+                emitParticles(wd.runner.position, 0xef4444, 35, 12, -15, 1.2);
+              }
+            }
+          });
+        }
+      }
+
+      /**
+       * ============================================================================
+       * 8. MINI-GAME 2: BALLOON & BUBBLE BLASTER
+       * ============================================================================
+       */
+      function buildBubblesWorld(mcq) {
+        addScenicBackdrop(0xbae6fd, 0.007);
+        camTargetPos.set(0, 5.2, 15.6);
+        camTargetLook.set(0, 3.8, -1.5);
+
+        TEX.grass.repeat.set(16, 12);
+        const meadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 80),
+          new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.9 })
+        );
+        meadow.rotation.x = -Math.PI / 2;
+        meadow.position.z = 12;
+        meadow.receiveShadow = true;
+        worldGroup.add(meadow);
+
+        const lake = new THREE.Mesh(
+          new THREE.PlaneGeometry(160, 90),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.3 })
+        );
+        lake.rotation.x = -Math.PI / 2;
+        lake.position.set(0, -0.08, -32);
+        worldGroup.add(lake);
+
+        [-13, -10.5, 10.5, 13].forEach((tx, idx) => {
+          const tree = createPineTree(1.25);
+          tree.position.set(tx, 0, -4 - (idx % 2) * 3);
+          worldGroup.add(tree);
+        });
+
+        const cannonGroup = new THREE.Group();
+        const oakBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.25, 1.5, 0.65, 18),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+        );
+        oakBase.position.y = 0.32;
+        oakBase.castShadow = true;
+
+        const pivot = new THREE.Group();
+        pivot.position.y = 0.9;
+        const brassBarrel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.52, 2.6, 20),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.75, roughness: 0.22 })
+        );
+        brassBarrel.rotation.x = Math.PI / 2;
+        brassBarrel.position.z = -1.1;
+        brassBarrel.castShadow = true;
+
+        const muzzle = new THREE.Mesh(
+          new THREE.TorusGeometry(0.4, 0.08, 10, 24),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.15 })
+        );
+        muzzle.position.z = -2.4;
+
+        pivot.add(brassBarrel, muzzle);
+        cannonGroup.add(oakBase, pivot);
+        cannonGroup.position.set(0, 0, 7.6);
+        worldGroup.add(cannonGroup);
+
+        const bColors = [0x38bdf8, 0x34d399, 0xfbbf24, 0xf472b6];
+        const letters = ['A', 'B', 'C', 'D'];
+        const bubbles = [];
+
+        FIXED_X.forEach((x, idx) => {
+          const pos = new THREE.Vector3(x, 5.2, -2.0);
+          const bg = new THREE.Group();
+
+          const shell = new THREE.Mesh(
+            new THREE.SphereGeometry(1.38, 20, 20),
+            new THREE.MeshStandardMaterial({
+              color: bColors[idx],
+              transparent: true,
+              opacity: 0.76,
+              roughness: 0.12,
+              metalness: 0.08
+            })
+          );
+          shell.scale.set(1, 1.12, 1);
+          shell.userData = { optionIdx: idx };
+          interactiveTargets.push(shell);
+
+          const knot = new THREE.Mesh(
+            new THREE.ConeGeometry(0.24, 0.32, 10),
+            new THREE.MeshStandardMaterial({ color: bColors[idx] })
+          );
+          knot.position.y = -1.52;
+
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#0369a1');
+          sign.position.set(0, -2.15, 0.4);
+
+          bg.add(shell, knot, sign);
+          bg.position.copy(pos);
+          bg.userData = { idx, home: pos.clone(), phase: idx * 1.4, popped: false };
+          worldGroup.add(bg);
+          bubbles.push(bg);
+        });
+
+        state.wd = { cannonGroup, pivot, yaw: 0, pitch: 0.35, bubbles, shots: [], bomb: null, goodies: [] };
+        aimCannonAtOption(0);
+      }
+
+      function aimCannonAtOption(idx) {
+        const wd = state.wd;
+        if (!wd.bubbles) return;
+        const b = wd.bubbles[idx];
+        if (!b || b.userData.popped) return;
+        const dir = b.position.clone().sub(new THREE.Vector3(0, 0.9, 7.6)).normalize();
+        wd.yaw = Math.atan2(-dir.x, -dir.z);
+        wd.pitch = Math.asin(dir.y);
+      }
+
+      function fireCannonShot() {
+        if (state.phase !== 'PLAYING') return;
+        const wd = state.wd;
+        if (wd.shots.length > 0) return;
+        state.phase = 'ANIMATING';
+        elActionBtn.disabled = true;
+        elActionBtn.classList.add('opacity-50');
+        aimCannonAtOption(state.selectedIdx);
+        sfx.cannon();
+
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 14, 14),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        const origin = new THREE.Vector3(0, 0.9, 7.6);
+        const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(wd.pitch, wd.yaw, 0, 'YXZ')).normalize();
+        orb.position.copy(origin).addScaledVector(dir, 2.5);
+        worldGroup.add(orb);
+        wd.shots.push({ mesh: orb, vel: dir.multiplyScalar(34) });
+      }
+
+      function spawnPuppyAndFlowerShower(originPos, puppyFurHex) {
+        const wd = state.wd;
+        const puppy = createCutePuppy(puppyFurHex);
+        puppy.position.copy(originPos);
+        worldGroup.add(puppy);
+        wd.goodies.push({
+          type: 'puppy',
+          mesh: puppy,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 2.5, 2.5, 1.5 + Math.random() * 2.5),
+          grounded: false,
+          phase: Math.random() * 6
+        });
+
+        const flowerColors = [0xf43f5e, 0xfacc15, 0xa855f7, 0x38bdf8, 0xfb7185];
+        for (let i = 0; i < 5; i++) {
+          const fl = createFlower3D(flowerColors[i % flowerColors.length]);
+          fl.position.copy(originPos).add(new THREE.Vector3((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.4));
+          worldGroup.add(fl);
+          wd.goodies.push({
+            type: 'flower',
+            mesh: fl,
+            vel: new THREE.Vector3((Math.random() - 0.5) * 5.5, 2 + Math.random() * 3.5, (Math.random() - 0.3) * 5.0),
+            grounded: false,
+            phase: Math.random() * 6
+          });
+        }
+      }
+
+      function updateBubblesWorld(dt, t) {
+        const wd = state.wd;
+        wd.pivot.rotation.order = 'YXZ';
+        wd.pivot.rotation.y += (wd.yaw - wd.pivot.rotation.y) * Math.min(1, dt * 12);
+        wd.pivot.rotation.x += (wd.pitch - wd.pivot.rotation.x) * Math.min(1, dt * 12);
+
+        wd.bubbles.forEach(b => {
+          if (b.userData.popped) return;
+          b.position.y = b.userData.home.y + Math.sin(t * 2.0 + b.userData.phase) * 0.25;
+          b.position.x = b.userData.home.x;
+        });
+
+        for (let i = wd.shots.length - 1; i >= 0; i--) {
+          const s = wd.shots[i];
+          s.mesh.position.addScaledVector(s.vel, dt);
+          let hit = null;
+          for (const b of wd.bubbles) {
+            if (!b.userData.popped && s.mesh.position.distanceTo(b.position) < 1.8) {
+              hit = b;
+              break;
+            }
+          }
+          if (hit) {
+            worldGroup.remove(s.mesh);
+            wd.shots.splice(i, 1);
+            burstBubble(hit);
+          } else if (s.mesh.position.z < -20) {
+            worldGroup.remove(s.mesh);
+            wd.shots.splice(i, 1);
+          }
+        }
+
+        wd.goodies.forEach(g => {
+          if (!g.grounded) {
+            g.vel.y -= 13 * dt;
+            g.mesh.position.addScaledVector(g.vel, dt);
+            if (g.type === 'flower') {
+              g.mesh.rotation.x += 4 * dt;
+              g.mesh.rotation.z += 3 * dt;
+            }
+            if (g.mesh.position.y <= 0.1) {
+              g.mesh.position.y = 0.1;
+              g.grounded = true;
+            }
+          } else if (g.type === 'puppy') {
+            g.mesh.position.y = 0.1 + Math.abs(Math.sin(t * 9 + g.phase)) * 0.42;
+            g.mesh.rotation.y = Math.sin(t * 3 + g.phase) * 0.5;
+            if (g.mesh.userData.tail) {
+              g.mesh.userData.tail.rotation.z = Math.sin(t * 18 + g.phase) * 0.65;
+            }
+          }
+        });
+
+        if (wd.bomb) {
+          wd.bomb.vy -= 22 * dt;
+          wd.bomb.mesh.position.y += wd.bomb.vy * dt;
+          wd.bomb.mesh.rotation.z += 5 * dt;
+          if (wd.bomb.mesh.position.y <= 0.65) {
+            const pos = wd.bomb.mesh.position.clone();
+            worldGroup.remove(wd.bomb.mesh);
+            wd.bomb = null;
+            sfx.boom();
+            camShake = 1.1;
+            emitParticles(pos, 0xf97316, 65, 16, -12, 1.8);
+            emitParticles(pos, 0xfacc15, 45, 12, -8, 1.3);
+            resolveOutcome(false, "DHAMAKA! Galat balloon se bomb gir gaya!");
+          }
+        }
+      }
+
+      function burstBubble(bubble) {
+        const idx = bubble.userData.idx;
+        bubble.userData.popped = true;
+        bubble.visible = false;
+        sfx.pop();
+
+        const mcq = getMCQ();
+        if (idx === mcq.ans) {
+          emitParticles(bubble.position, 0x38bdf8, 35, 10, -8, 1.2);
+          emitParticles(bubble.position, 0xfacc15, 35, 11, -7, 1.3);
+
+          const furColors = [0xd97706, 0xf8fafc, 0x78350f, 0xfbbf24];
+          state.wd.bubbles.forEach((otherB, bIdx) => {
+            if (!otherB.userData.popped) {
+              otherB.userData.popped = true;
+              otherB.visible = false;
+              emitParticles(otherB.position, 0xf472b6, 22, 8, -6, 1.0);
+              spawnPuppyAndFlowerShower(otherB.position, furColors[bIdx % furColors.length]);
+            }
+          });
+          setTimeout(() => sfx.puppyBark(), 260);
+          resolveOutcome(true, "WAH! Baaki balloons phoot kar cute puppies aur phool baras gaye!");
+        } else {
+          const bg = new THREE.Group();
+          const sphere = new THREE.Mesh(
+            new THREE.SphereGeometry(0.9, 18, 18),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
+          );
+          const fuse = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.1, 0.1, 0.55, 8),
+            new THREE.MeshStandardMaterial({ color: 0xd97706 })
+          );
+          fuse.position.y = 1.0;
+          const spark = new THREE.Mesh(
+            new THREE.SphereGeometry(0.22, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          spark.position.y = 1.35;
+          bg.add(sphere, fuse, spark);
+          bg.position.copy(bubble.position);
+          worldGroup.add(bg);
+          state.wd.bomb = { mesh: bg, vy: -1.5 };
+        }
+      }
+
+      /**
+       * ============================================================================
+       * 9. MINI-GAME 3: KBC KA CROREPATI
+       * ============================================================================
+       */
+      function buildKbcWorld(mcq) {
+        addScenicBackdrop(0xfde68a, 0.006);
+        camTargetPos.set(0, 6.8, 15.2);
+        camTargetLook.set(0, 2.3, -1.5);
+
+        TEX.marble.repeat.set(12, 12);
+        const courtyard = new THREE.Mesh(
+          new THREE.CylinderGeometry(19, 19, 0.5, 48),
+          new THREE.MeshStandardMaterial({ map: TEX.marble, roughness: 0.25, metalness: 0.1 })
+        );
+        courtyard.position.y = -0.25;
+        courtyard.receiveShadow = true;
+        worldGroup.add(courtyard);
+
+        const carpet = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.04, 14),
+          new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.8 })
+        );
+        carpet.position.set(0, 0.02, 2.5);
+        worldGroup.add(carpet);
+
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+        for (let i = -4; i <= 4; i++) {
+          const angle = i * 0.24;
+          const px = Math.sin(angle) * 14.5;
+          const pz = -Math.cos(angle) * 13.5;
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 6.5, 14), pillarMat);
+          col.position.set(px, 3.25, pz);
+          col.castShadow = true;
+          worldGroup.add(col);
+        }
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const podiums = [];
+
+        FIXED_X.forEach((x, idx) => {
+          const pos = new THREE.Vector3(x, 0, -1.2);
+          const pg = new THREE.Group();
+          const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.05, 1.25, 1.5, 18),
+            new THREE.MeshStandardMaterial({ map: TEX.marble, roughness: 0.2 })
+          );
+          base.position.y = 0.75;
+          base.castShadow = true;
+          base.userData = { optionIdx: idx };
+          interactiveTargets.push(base);
+
+          const goldRing = new THREE.Mesh(
+            new THREE.TorusGeometry(1.08, 0.08, 10, 24),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+          );
+          goldRing.rotation.x = Math.PI / 2;
+          goldRing.position.y = 1.5;
+
+          const gem = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.62, 0),
+            new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.4, roughness: 0.15 })
+          );
+          gem.position.y = 2.45;
+          gem.userData = { optionIdx: idx };
+          interactiveTargets.push(gem);
+
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#b45309');
+          sign.position.set(0, 4.15, 0);
+
+          pg.add(base, goldRing, gem, sign);
+          pg.position.copy(pos);
+          pg.userData = { idx, gem, shattered: false };
+          worldGroup.add(pg);
+          podiums.push(pg);
+        });
+
+        const contestant = createHumanCharacter('player', 0x4f46e5);
+        contestant.position.set(FIXED_X[0], 0, 3.8);
+        contestant.rotation.y = Math.PI;
+        worldGroup.add(contestant);
+
+        ['ll-5050', 'll-angel', 'll-clue', 'll-shield'].forEach(id => {
+          const btn = document.getElementById(id);
+          btn.disabled = false;
+          btn.classList.remove('opacity-30');
+        });
+        elKbcBar.classList.remove('hidden');
+
+        state.wd = { podiums, contestant, angel: null, angelTime: 0, croreCelebration: false };
+      }
+
+      function updateKbcWorld(dt, t) {
+        const wd = state.wd;
+        const targetX = FIXED_X[state.selectedIdx];
+        wd.contestant.position.x += (targetX - wd.contestant.position.x) * Math.min(1, dt * 10);
+
+        if (wd.croreCelebration) {
+          wd.contestant.position.y = Math.abs(Math.sin(t * 9)) * 0.75;
+          wd.contestant.userData.armL.rotation.z = 2.6;
+          wd.contestant.userData.armR.rotation.z = -2.6;
+          if (Math.random() < 0.45) {
+            emitParticles(new THREE.Vector3((Math.random() - 0.5) * 14, 7.5, (Math.random() - 0.5) * 6), 0xfacc15, 2, 3, -9, 1.15);
+          }
+        }
+
+        wd.podiums.forEach((p, idx) => {
+          if (!p.userData.shattered) {
+            p.userData.gem.rotation.y = t * 1.6 + idx;
+            p.userData.gem.position.y = 2.45 + Math.sin(t * 2.8 + idx) * 0.14;
+            p.userData.gem.scale.setScalar(idx === state.selectedIdx ? 1.25 : 1.0);
+          }
+        });
+
+        if (wd.angel && wd.angelTime > 0) {
+          wd.angelTime -= dt;
+          wd.angel.position.y = 4.6 + Math.sin(t * 5) * 0.25;
+          wd.angel.rotation.y = Math.sin(t * 2) * 0.35;
+          if (Math.random() < 0.35) {
+            emitParticles(wd.angel.position, 0xfef08a, 1, 2, -1, 0.6);
+          }
+          if (wd.angelTime <= 0) {
+            worldGroup.remove(wd.angel);
+            wd.angel = null;
+          }
+        }
+      }
+
+      function shatterPodium(idx) {
+        const p = state.wd.podiums[idx];
+        if (!p || p.userData.shattered) return;
+        p.userData.shattered = true;
+        p.visible = false;
+        emitParticles(p.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xfacc15, 30, 10, -14, 1.1);
+      }
+
+      function summonAngelGuide() {
+        const ag = new THREE.Group();
+        const robe = new THREE.Mesh(
+          new THREE.ConeGeometry(0.6, 1.65, 18),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef9c3, emissiveIntensity: 0.35 })
+        );
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a })
+        );
+        head.position.y = 1.08;
+
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.3, 0.045, 10, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = 1.55;
+
+        const wingGeo = new THREE.BoxGeometry(1.45, 0.55, 0.08);
+        const wingMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        const wL = new THREE.Mesh(wingGeo, wingMat);
+        wL.position.set(-0.85, 0.55, -0.12);
+        wL.rotation.z = 0.28;
+        const wR = wL.clone();
+        wR.position.x = 0.85;
+        wR.rotation.z = -0.28;
+
+        ag.add(robe, head, halo, wL, wR);
+        ag.position.set(0, 4.8, 0.2);
+        worldGroup.add(ag);
+        state.wd.angel = ag;
+        state.wd.angelTime = 4.5;
+      }
+
+      /**
+       * ============================================================================
+       * 10. MINI-GAME 4: ASLI INSAAN BACHAO
+       * ============================================================================
+       */
+      function buildRescueWorld(mcq) {
+        addScenicBackdrop(0x93c5fd, 0.008);
+        camTargetPos.set(0, 7.2, 15.2);
+        camTargetLook.set(0, 1.8, -1.5);
+
+        TEX.grass.repeat.set(16, 16);
+        const grass = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 140),
+          new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.9 })
+        );
+        grass.rotation.x = -Math.PI / 2;
+        grass.receiveShadow = true;
+        worldGroup.add(grass);
+
+        TEX.stone.repeat.set(6, 5);
+        const plaza = new THREE.Mesh(
+          new THREE.BoxGeometry(19, 0.2, 14),
+          new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.85 })
+        );
+        plaza.position.set(0, 0.1, 0.5);
+        plaza.receiveShadow = true;
+        worldGroup.add(plaza);
+
+        const stream = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 8),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2 })
+        );
+        stream.rotation.x = -Math.PI / 2;
+        stream.position.set(0, 0.04, -10.5);
+        worldGroup.add(stream);
+
+        [-12.5, 12.5].forEach(tx => {
+          const tree = createPineTree(1.3);
+          tree.position.set(tx, 0, -4);
+          worldGroup.add(tree);
+        });
+
+        const cast = [
+          { type: 'girl', color: 0xf472b6 },
+          { type: 'oldwoman', color: 0x8b5cf6 },
+          { type: 'man', color: 0x2563eb },
+          { type: 'glamour', color: 0xe11d48 }
+        ];
+        const letters = ['A', 'B', 'C', 'D'];
+        const villagers = [];
+
+        FIXED_X.forEach((x, idx) => {
+          const c = cast[idx];
+          const person = createHumanCharacter(c.type, c.color);
+          person.position.set(x, 0.2, -1.8);
+
+          const fireRing = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.14, 8, 24),
+            new THREE.MeshBasicMaterial({ color: 0xf97316 })
+          );
+          fireRing.rotation.x = Math.PI / 2;
+          fireRing.position.set(x, 0.3, -1.8);
+
+          const tapZone = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.4, 1.4, 4.4, 12),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          tapZone.position.set(x, 2.2, -1.8);
+          tapZone.userData = { optionIdx: idx };
+          interactiveTargets.push(tapZone);
+
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#ea580c');
+          sign.position.set(x, 3.7, -1.8);
+
+          worldGroup.add(person, fireRing, tapZone, sign);
+          villagers.push({ person, fireRing, x, saved: false, burningMonster: false, dancingHuman: false, lunging: false });
+        });
+
+        const rescuer = createHumanCharacter('player', 0x0ea5e9);
+        rescuer.position.set(FIXED_X[0], 0.2, 4.2);
+        rescuer.rotation.y = Math.PI;
+
+        const bucket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.26, 0.48, 14),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+        );
+        bucket.position.set(0.48, 0.95, -0.3);
+        rescuer.add(bucket);
+        worldGroup.add(rescuer);
+
+        state.wd = { villagers, rescuer };
+      }
+
+      function updateRescueWorld(dt, t) {
+        const wd = state.wd;
+
+        if (state.phase === 'PLAYING') {
+          const targetX = FIXED_X[state.selectedIdx];
+          wd.rescuer.position.x += (targetX - wd.rescuer.position.x) * Math.min(1, dt * 11);
+          wd.rescuer.position.y = 0.2 + Math.abs(Math.sin(t * 8)) * 0.08;
+        }
+
+        wd.villagers.forEach(v => {
+          if (!v.saved && !v.burningMonster && Math.random() < 0.35) {
+            const a = Math.random() * Math.PI * 2;
+            emitParticles(
+              new THREE.Vector3(v.x + Math.cos(a) * 1.0, 0.4, -1.8 + Math.sin(a) * 1.0),
+              Math.random() > 0.45 ? 0xf97316 : 0xfacc15,
+              1, 2.5, 4.5, 0.75
+            );
+          }
+          if (v.dancingHuman) {
+            animateBumDiggyDance(v.person, t, 0.2);
+            animateBumDiggyDance(wd.rescuer, t + 0.3, 0.2);
+          }
+          if (v.burningMonster) {
+            v.person.position.y = Math.max(-2.2, v.person.position.y - 0.85 * dt);
+            v.person.rotation.y += 6.5 * dt;
+            v.person.rotation.z = Math.sin(t * 24) * 0.25;
+            if (v.person.position.y > -2.0) {
+              emitParticles(
+                new THREE.Vector3(v.x + (Math.random() - 0.5) * 1.2, Math.max(0.3, v.person.position.y + 0.8), -1.8 + (Math.random() - 0.5) * 1.2),
+                Math.random() > 0.35 ? 0xf97316 : 0xef4444,
+                3, 5.5, 7.5, 1.35
+              );
+            }
+          }
+          if (v.lunging) {
+            v.person.position.lerp(wd.rescuer.position, dt * 5.5);
+          }
+        });
+      }
+
+      function triggerWaterSplash() {
+        if (state.phase !== 'PLAYING') return;
+        state.phase = 'ANIMATING';
+        elActionBtn.disabled = true;
+        elActionBtn.classList.add('opacity-50');
+
+        const wd = state.wd;
+        const idx = state.selectedIdx;
+        const chosen = wd.villagers[idx];
+        const mcq = getMCQ();
+
+        wd.rescuer.position.set(chosen.x, 0.2, 1.3);
+        sfx.splash();
+        emitParticles(chosen.person.position.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x38bdf8, 55, 11, -14, 1.15);
+
+        if (idx === mcq.ans) {
+          chosen.saved = true;
+          chosen.dancingHuman = true;
+          chosen.fireRing.visible = false;
+          emitParticles(chosen.person.position, 0x10b981, 35, 9, -6, 1.1);
+
+          wd.villagers.forEach((v, i) => {
+            if (i !== idx) {
+              revealTrueMonsterForm(v.person);
+              v.burningMonster = true;
+              emitParticles(v.person.position, 0xef4444, 45, 11, 6, 1.5);
+            }
+          });
+          sfx.fireRoar();
+          sfx.bumDiggyBeat();
+          resolveOutcome(true, "ASLI INSAAN BACH GAYA! Teeno monsters jal gaye aur Bum Diggy Diggy dance shuru!");
+        } else {
+          chosen.saved = true;
+          chosen.fireRing.visible = false;
+          revealTrueMonsterForm(chosen.person);
+          chosen.lunging = true;
+          camShake = 0.95;
+          sfx.growl();
+          resolveOutcome(false, "DHOKHA! Woh monster tha—usne attack kar diya!");
+        }
+      }
+
+      /**
+       * ============================================================================
+       * 11. MINI-GAME 5: SURAKSHIT KAMRA (4 GARDEN PAVILIONS)
+       * ============================================================================
+       */
+      function buildRoomsWorld(mcq) {
+        addScenicBackdrop(0x7dd3fc, 0.0075);
+        camTargetPos.set(0, 7.6, 15.6);
+        camTargetLook.set(0, 2.0, -1.8);
+
+        TEX.grass.repeat.set(18, 18);
+        const grass = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 140),
+          new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.9 })
+        );
+        grass.rotation.x = -Math.PI / 2;
+        grass.receiveShadow = true;
+        worldGroup.add(grass);
+
+        TEX.stone.repeat.set(8, 5);
+        const forecourt = new THREE.Mesh(
+          new THREE.BoxGeometry(20, 0.25, 13),
+          new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.8 })
+        );
+        forecourt.position.set(0, 0.12, 0.5);
+        forecourt.receiveShadow = true;
+        worldGroup.add(forecourt);
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const pavilions = [];
+        const wallMat = new THREE.MeshStandardMaterial({ map: TEX.marble, roughness: 0.35 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.5 });
+
+        FIXED_X.forEach((x, idx) => {
+          const pg = new THREE.Group();
+
+          const pad = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.12, 4.2),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 })
+          );
+          pad.position.y = 0.28;
+          pad.receiveShadow = true;
+          pad.userData = { optionIdx: idx };
+          interactiveTargets.push(pad);
+
+          const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.5, 3.0, 0.25), wallMat);
+          backWall.position.set(0, 1.75, -2.0);
+          backWall.castShadow = true;
+
+          const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.0, 4.2), wallMat);
+          sideL.position.set(-1.65, 1.75, 0);
+          sideL.castShadow = true;
+
+          const sideR = sideL.clone();
+          sideR.position.x = 1.65;
+
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.15, 4), roofMat);
+          roof.rotation.y = Math.PI / 4;
+          roof.position.set(0, 3.8, 0);
+          roof.castShadow = true;
+
+          const gate = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 2.9, 0.12),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3, wireframe: true })
+          );
+          gate.position.set(0, 5.0, 1.95);
+
+          const chest = new THREE.Group();
+          const chestBox = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 0.65, 0.75),
+            new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.5 })
+          );
+          chestBox.position.y = 0.32;
+          const chestLid = new THREE.Mesh(
+            new THREE.BoxGeometry(1.14, 0.26, 0.78),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75, roughness: 0.25 })
+          );
+          chestLid.position.y = 0.75;
+          chest.add(chestBox, chestLid);
+          chest.position.set(0, 0.34, -0.9);
+          chest.visible = false;
+
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#0f766e');
+          sign.position.set(0, 5.05, 1.6);
+
+          pg.add(pad, backWall, sideL, sideR, roof, gate, chest, sign);
+          pg.position.set(x, 0, -2.5);
+          worldGroup.add(pg);
+          pavilions.push({ pg, pad, gate, chest, chestLid, x });
+        });
+
+        const explorer = createHumanCharacter('player', 0x059669);
+        explorer.position.set(FIXED_X[0], 0.25, 3.6);
+        explorer.rotation.y = Math.PI;
+        worldGroup.add(explorer);
+
+        state.wd = { pavilions, explorer, burning: false, safeVictory: false };
+      }
+
+      function updateRoomsWorld(dt, t) {
+        const wd = state.wd;
+
+        if (state.phase === 'PLAYING') {
+          const targetX = FIXED_X[state.selectedIdx];
+          const targetZ = -2.0;
+          wd.explorer.position.x += (targetX - wd.explorer.position.x) * Math.min(1, dt * 8);
+          wd.explorer.position.z += (targetZ - wd.explorer.position.z) * Math.min(1, dt * 8);
+          wd.explorer.position.y = 0.25 + Math.abs(Math.sin(t * 10)) * 0.1;
+        }
+
+        if (wd.safeVictory) {
+          wd.explorer.position.y = 0.25 + Math.abs(Math.sin(t * 9)) * 0.65;
+          wd.explorer.userData.armL.rotation.z = 2.5;
+          wd.explorer.userData.armR.rotation.z = -2.5;
+        }
+
+        wd.pavilions.forEach((p, idx) => {
+          if (!wd.burning) {
+            p.pad.material.color.setHex(idx === state.selectedIdx ? 0xbae6fd : 0xe2e8f0);
+          } else {
+            const mcq = getMCQ();
+            if (idx !== mcq.ans) {
+              p.gate.position.y += (1.75 - p.gate.position.y) * Math.min(1, dt * 10);
+              if (Math.random() < 0.7) {
+                emitParticles(
+                  new THREE.Vector3(p.x + (Math.random() - 0.5) * 2.8, 0.5, -2.5 + (Math.random() - 0.5) * 3.0),
+                  Math.random() > 0.4 ? 0xf97316 : 0xef4444,
+                  2, 4.5, 6.5, 1.35
+                );
+              }
+            } else {
+              p.chest.visible = true;
+              p.chestLid.rotation.x = -0.85;
+              p.chestLid.position.z = -0.25;
+              if (Math.random() < 0.45) {
+                emitParticles(
+                  new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.4, 1.3, -3.2),
+                  0xfacc15,
+                  2, 4.2, -5.0, 0.95
+                );
+              }
+            }
+          }
+        });
+      }
+
+      /**
+       * ============================================================================
+       * 12. QUESTION FLOW, OUTCOME RESOLUTION & INTERACTION HANDLERS
+       * ============================================================================
+       */
+      function loadNextQuestion() {
+        clearTimeout(autoNextTimer);
+        clearTimeout(gameOverTimer);
+        if (state.qIndex >= state.mcqBank.length) {
+          showSubsetComplete();
+          return;
+        }
+        clearWorld();
+        const mcq = getMCQ();
+
+        const candidates = WORLDS.filter(w => w !== state.lastWorld);
+        state.world = candidates[Math.floor(Math.random() * candidates.length)];
+        state.lastWorld = state.world;
+
+        state.phase = 'PLAYING';
+        state.selectedIdx = 0;
+        state.eliminated = [];
+        state.doubleDip = false;
+
+        const meta = WORLD_META[state.world];
+        const currentNum = state.qIndex + 1;
+        const categoryLabel = (mcq.tag || mcq.cat || 'GK').toUpperCase();
+        elQMeta.textContent = `${categoryLabel} • ${currentNum} / ${state.mcqBank.length}`;
+        if (elArenaSetTitle) {
+          if (state.arenaTitle) {
+            elArenaSetTitle.textContent = state.arenaTitle;
+            elArenaSetTitle.classList.remove('hidden');
+          } else {
+            elArenaSetTitle.classList.add('hidden');
+          }
+        }
+        updateLivesHUD(false);
+        elQText.textContent = mcq.q;
+        elQClue.classList.add('hidden');
+
+        elOptCards.forEach((card, idx) => {
+          card.classList.remove('selected', 'correct', 'wrong', 'eliminated');
+          if (idx === 0) card.classList.add('selected');
+          elOptTexts[idx].textContent = mcq.options[idx] || '';
+        });
+
+        setActionButtonMode('ACTION', meta.icon, meta.actionText);
+
+        if (state.world === 'TRACKS') buildTracksWorld(mcq);
+        else if (state.world === 'BUBBLES') buildBubblesWorld(mcq);
+        else if (state.world === 'KBC') buildKbcWorld(mcq);
+        else if (state.world === 'RESCUE') buildRescueWorld(mcq);
+        else if (state.world === 'ROOMS') buildRoomsWorld(mcq);
+
+        triggerCameraSwoop();
+        if (window.QuizeeVoice) {
+          setTimeout(() => {
+            if (state.phase === 'PLAYING' && getMCQ() === mcq) {
+              window.QuizeeVoice.speakQuestion(mcq.q, mcq.options);
+            }
+          }, 150);
+        }
+      }
+
+      function selectOption(idx) {
+        if (state.phase !== 'PLAYING' || state.eliminated.includes(idx)) return;
+        state.selectedIdx = idx;
+        syncOptionSelectionUI();
+        sfx.step();
+
+        if (state.world === 'BUBBLES') {
+          aimCannonAtOption(idx);
+        }
+      }
+
+      function handleActionButtonClick() {
+        sfx.init();
+        if (state.phase === 'DONE') {
+          clearTimeout(autoNextTimer);
+          if (state.lives <= 0) {
+            triggerGameOverRestart();
+            return;
+          }
+          state.qIndex++;
+          loadNextQuestion();
+          return;
+        }
+        if (state.phase !== 'PLAYING') return;
+
+        const mcq = getMCQ();
+        const chosen = state.selectedIdx;
+
+        if (state.world === 'TRACKS') {
+          state.phase = 'ANIMATING';
+          elActionBtn.disabled = true;
+          elActionBtn.classList.add('opacity-50');
+          sfx.trainHorn();
+          state.wd.rushing = true;
+          const survived = chosen === mcq.ans;
+          setTimeout(() => {
+            if (survived) state.wd.celebrating = true;
+            resolveOutcome(survived, survived ? "SURAKSHIT! VIP Golden Train aur fireworks ne swagat kiya!" : "TAKRAO! Galat track par tez train aa gayi!");
+          }, 1500);
+        } else if (state.world === 'BUBBLES') {
+          fireCannonShot();
+        } else if (state.world === 'RESCUE') {
+          triggerWaterSplash();
+        } else if (state.world === 'ROOMS') {
+          state.phase = 'ANIMATING';
+          elActionBtn.disabled = true;
+          elActionBtn.classList.add('opacity-50');
+          state.wd.explorer.position.set(FIXED_X[chosen], 0.25, -2.2);
+          state.wd.burning = true;
+          sfx.boom();
+          camShake = 0.75;
+          const survived = chosen === mcq.ans;
+          state.wd.pavilions.forEach((p, idx) => {
+            p.pad.material.color.setHex(idx === mcq.ans ? 0x10b981 : 0xef4444);
+          });
+          setTimeout(() => {
+            if (survived) state.wd.safeVictory = true;
+            resolveOutcome(survived, survived ? "SURAKSHIT KAMRA! Golden khazana khul gaya!" : "AAG LAG GAYI! Galat kamra jal gaya!");
+          }, 1600);
+        } else if (state.world === 'KBC') {
+          if (chosen === mcq.ans) {
+            state.wd.croreCelebration = true;
+            emitParticles(state.wd.podiums[chosen].position.clone().add(new THREE.Vector3(0, 2.2, 0)), 0xfacc15, 55, 12, -8, 1.35);
+            triggerSevenCroreBanner();
+            sfx.kbcSevenCrore();
+            resolveOutcome(true, "7 CRORE! Bilkul sahi jawab lock kiya gaya!");
+          } else {
+            if (state.doubleDip) {
+              state.doubleDip = false;
+              state.eliminated.push(chosen);
+              elOptCards[chosen].classList.add('eliminated');
+              shatterPodium(chosen);
+              sfx.defeat();
+              const nextValid = [0, 1, 2, 3].find(i => !state.eliminated.includes(i));
+              if (typeof nextValid === 'number') selectOption(nextValid);
+              showToast('🛡️', '2X TRY NE BACHA LIYA!', 'Ek aur mauka hai—doosra option chunein!', 1900);
+            } else {
+              shatterPodium(chosen);
+              resolveOutcome(false, "GALAT JAWAB! Podium toot gaya!");
+            }
+          }
+        }
+      }
+
+      function resolveOutcome(isCorrect, detail) {
+        if (state.phase === 'DONE') return;
+        state.phase = 'DONE';
+        const mcq = getMCQ();
+
+        elOptCards.forEach((card, idx) => {
+          if (idx === mcq.ans) card.classList.add('correct');
+          else if (idx === state.selectedIdx && !isCorrect) card.classList.add('wrong');
+        });
+
+        setActionButtonMode('NEXT', '➔', 'NEXT');
+
+        if (isCorrect) {
+          state.correctCount++;
+          if (state.world !== 'KBC') sfx.victory();
+          showToast('🏆', 'SAHI JAWAB!', detail, 2600);
+        } else {
+          sfx.defeat();
+          state.lives = Math.max(0, state.lives - 1);
+          updateLivesHUD(true);
+          if (!state.missedBank.includes(mcq)) {
+            state.missedBank.push(mcq);
+            document.getElementById('missed-count').textContent = state.missedBank.length;
+          }
+          showToast('💔', `GALAT JAWAB! (${state.lives}/${state.maxLives} Lives)`, `${detail} Sahi: ${mcq.options[mcq.ans]}`, 2700);
+        }
+
+        clearTimeout(autoNextTimer);
+        if (state.lives <= 0) {
+          autoNextTimer = setTimeout(() => {
+            triggerGameOverRestart();
+          }, 1700);
+        } else {
+          autoNextTimer = setTimeout(() => {
+            state.qIndex++;
+            loadNextQuestion();
+          }, 3200);
+        }
+      }
+
+      // Option Card Clicks
+      elOptCards.forEach(card => {
+        card.addEventListener('click', () => {
+          sfx.init();
+          selectOption(parseInt(card.dataset.idx, 10));
+        });
+      });
+
+      // Primary Action Button Click
+      elActionBtn.addEventListener('click', handleActionButtonClick);
+
+      function stepSelection(dir) {
+        if (state.phase !== 'PLAYING') return;
+        let next = state.selectedIdx + dir;
+        while (next >= 0 && next <= 3 && state.eliminated.includes(next)) {
+          next += dir;
+        }
+        if (next >= 0 && next <= 3) selectOption(next);
+      }
+
+      // 3D Direct Tap & Horizontal Swipe
+      let downX = 0;
+      canvas.addEventListener('pointerdown', (e) => {
+        sfx.init();
+        downX = e.clientX;
+        if (state.phase !== 'PLAYING') return;
+
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(interactiveTargets, false);
+        if (hits.length > 0 && typeof hits[0].object.userData.optionIdx === 'number') {
+          selectOption(hits[0].object.userData.optionIdx);
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (state.phase !== 'PLAYING') return;
+        const dx = e.clientX - downX;
+        if (Math.abs(dx) > 45) {
+          stepSelection(dx > 0 ? 1 : -1);
+        }
+      });
+
+      // KBC Lifelines
+      document.getElementById('ll-5050').addEventListener('click', function () {
+        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
+        this.disabled = true;
+        this.classList.add('opacity-30');
+        sfx.cannon();
+        const mcq = getMCQ();
+        const wrongs = [0, 1, 2, 3].filter(i => i !== mcq.ans && !state.eliminated.includes(i));
+        wrongs.sort(() => Math.random() - 0.5).slice(0, 2).forEach(w => {
+          state.eliminated.push(w);
+          elOptCards[w].classList.add('eliminated');
+          shatterPodium(w);
+        });
+        if (state.eliminated.includes(state.selectedIdx)) {
+          const valid = [0, 1, 2, 3].find(i => !state.eliminated.includes(i));
+          if (typeof valid === 'number') selectOption(valid);
+        }
+      });
+
+      document.getElementById('ll-angel').addEventListener('click', function () {
+        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
+        this.disabled = true;
+        this.classList.add('opacity-30');
+        sfx.angelHarp();
+        summonAngelGuide();
+        const mcq = getMCQ();
+        const wrongs = [0, 1, 2, 3].filter(i => i !== mcq.ans && !state.eliminated.includes(i));
+        if (wrongs.length > 0) {
+          const w = wrongs[0];
+          state.eliminated.push(w);
+          elOptCards[w].classList.add('eliminated');
+          shatterPodium(w);
+          if (state.selectedIdx === w) {
+            const valid = [0, 1, 2, 3].find(i => !state.eliminated.includes(i));
+            if (typeof valid === 'number') selectOption(valid);
+          }
+        }
+        showToast('👼', 'ANGEL NE MADAD KI!', 'Angel ne 1 galat option hata diya hai!', 2200);
+      });
+
+      document.getElementById('ll-clue').addEventListener('click', function () {
+        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
+        this.disabled = true;
+        this.classList.add('opacity-30');
+        sfx.angelHarp();
+        const mcq = getMCQ();
+        elQClue.textContent = `Clue: ${mcq.clue || 'Dhyan se options compare karein!'}`;
+        elQClue.classList.remove('hidden');
+        showToast('📜', 'CLUE MIL GAYA!', mcq.clue || 'Question card par hint dekhein!', 2000);
+      });
+
+      document.getElementById('ll-shield').addEventListener('click', function () {
+        if (state.world !== 'KBC' || state.phase !== 'PLAYING' || this.disabled) return;
+        this.disabled = true;
+        this.classList.add('opacity-30');
+        state.doubleDip = true;
+        sfx.angelHarp();
+        showToast('🛡️', '2X TRY ACTIVE!', 'Agla galat lock hone par doosra mauka milega!', 1900);
+      });
+
+      // Keyboard Support
+      window.addEventListener('keydown', (e) => {
+        if (['1', '2', '3', '4'].includes(e.key)) selectOption(parseInt(e.key, 10) - 1);
+        if (e.key === 'ArrowLeft') stepSelection(-1);
+        if (e.key === 'ArrowRight') stepSelection(1);
+        if (e.key === 'Enter' || e.key === ' ') handleActionButtonClick();
+      });
+
+      // Portrait Dismiss
+      document.getElementById('btn-dismiss-portrait').addEventListener('click', () => {
+        document.getElementById('portrait-overlay').classList.remove('active');
+      });
+
+      // Top-Left '← Back' Button & Game Over / Complete Modal Buttons
+      document.getElementById('btn-arena-back').addEventListener('click', () => {
+        window.location.href = state.returnUrl || 'index.html';
+      });
+      document.getElementById('btn-gameover-restart').addEventListener('click', restartSubsetFromBeginning);
+      document.getElementById('btn-gameover-back').addEventListener('click', () => {
+        window.location.href = state.returnUrl || 'index.html';
+      });
+      document.getElementById('btn-complete-replay').addEventListener('click', restartSubsetFromBeginning);
+      document.getElementById('btn-complete-back').addEventListener('click', () => {
+        window.location.href = state.returnUrl || 'index.html';
+      });
+
+      // Top-Left '?' Game Details Modal
+      const infoModal = document.getElementById('info-modal');
+      document.getElementById('btn-game-info').addEventListener('click', () => {
+        const meta = WORLD_META[state.world] || WORLD_META.TRACKS;
+        document.getElementById('info-modal-icon').textContent = meta.icon;
+        document.getElementById('info-modal-title').textContent = meta.gameName;
+        document.getElementById('info-modal-desc').textContent = meta.gameDesc;
+        infoModal.classList.remove('hidden');
+        sfx.step();
+      });
+      document.getElementById('btn-close-info').addEventListener('click', () => infoModal.classList.add('hidden'));
+      document.getElementById('btn-got-it-info').addEventListener('click', () => infoModal.classList.add('hidden'));
+
+      // Top-Right Voice Toggle & Language Mode + Day / Night Mode Toggle
+      if (window.QuizeeVoice) {
+        window.QuizeeVoice.syncButtons();
+        document.getElementById('btn-voice-toggle').addEventListener('click', () => {
+          const isOn = window.QuizeeVoice.toggle();
+          if (isOn && state.phase === 'PLAYING') {
+            const mcq = getMCQ();
+            if (mcq) window.QuizeeVoice.speakQuestion(mcq.q, mcq.options);
+          }
+          sfx.step();
+        });
+        document.getElementById('btn-voice-lang').addEventListener('click', () => {
+          window.QuizeeVoice.cycleLangMode();
+          if (window.QuizeeVoice.isEnabled() && state.phase === 'PLAYING') {
+            const mcq = getMCQ();
+            if (mcq) window.QuizeeVoice.speakQuestion(mcq.q, mcq.options);
+          }
+          sfx.step();
+        });
+      }
+
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        state.theme = state.theme === 'day' ? 'night' : 'day';
+        try { localStorage.setItem('mcq_3d_theme', state.theme); } catch (_) {}
+        applyThemeToScene();
+        sfx.step();
+      });
+
+      // Top-Left '📥' Custom JSON Importer Modal
+      const importModal = document.getElementById('import-modal');
+      document.getElementById('btn-open-import').addEventListener('click', () => importModal.classList.remove('hidden'));
+      document.getElementById('btn-close-import').addEventListener('click', () => importModal.classList.add('hidden'));
+
+      document.getElementById('btn-apply-json').addEventListener('click', () => {
+        try {
+          const data = JSON.parse(document.getElementById('json-input').value);
+          if (Array.isArray(data) && data.length > 0 && data[0].q && Array.isArray(data[0].options)) {
+            state.mcqBank = data;
+            state.qIndex = 0;
+            state.lives = state.maxLives;
+            state.correctCount = 0;
+            importModal.classList.add('hidden');
+            loadNextQuestion();
+          } else {
+            showToast('⚠️', 'INVALID FORMAT', 'Array mein q, options[4], aur ans hona chahiye.', 2200);
+          }
+        } catch (_) {
+          showToast('⚠️', 'JSON SYNTAX ERROR', 'Brackets aur quotes check karein.', 2200);
+        }
+      });
+
+      document.getElementById('btn-retry-missed').addEventListener('click', () => {
+        if (state.missedBank.length === 0) return;
+        state.mcqBank = [...state.missedBank];
+        state.missedBank = [];
+        document.getElementById('missed-count').textContent = '0';
+        state.qIndex = 0;
+        state.lives = state.maxLives;
+        state.correctCount = 0;
+        importModal.classList.add('hidden');
+        loadNextQuestion();
+      });
+
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        state.mcqBank = [...DEFAULT_MCQS];
+        state.qIndex = 0;
+        state.lives = state.maxLives;
+        state.correctCount = 0;
+        importModal.classList.add('hidden');
+        loadNextQuestion();
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight);
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /**
+       * ============================================================================
+       * 13. MAIN ANIMATION & RENDER LOOP
+       * ============================================================================
+       */
+      let prevTime = performance.now();
+
+      function renderLoop(now) {
+        requestAnimationFrame(renderLoop);
+        const dt = Math.min(0.05, (now - prevTime) / 1000);
+        prevTime = now;
+        const t = now / 1000;
+
+        if (state.world === 'TRACKS' && state.wd.runner) updateTracksWorld(dt, t);
+        else if (state.world === 'BUBBLES' && state.wd.cannonGroup) updateBubblesWorld(dt, t);
+        else if (state.world === 'KBC' && state.wd.podiums) updateKbcWorld(dt, t);
+        else if (state.world === 'RESCUE' && state.wd.villagers) updateRescueWorld(dt, t);
+        else if (state.world === 'ROOMS' && state.wd.pavilions) updateRoomsWorld(dt, t);
+
+        updateParticles(dt);
+
+        if (state.theme === 'night' && nightEnvGroup && nightEnvGroup.visible) {
+          nightEnvGroup.userData.starMat.opacity = 0.72 + Math.sin(t * 2.5) * 0.24;
+          if (Math.random() < 0.14) {
+            emitParticles(
+              new THREE.Vector3((Math.random() - 0.5) * 18, 0.8 + Math.random() * 2.5, (Math.random() - 0.5) * 12),
+              0xfde047, 1, 0.8, 0.3, 0.45
+            );
+          }
+        }
+
+        if (camIntro.active) {
+          camIntro.elapsed += dt;
+          const rawT = Math.min(1, camIntro.elapsed / camIntro.duration);
+          const ease = 1 - Math.pow(1 - rawT, 3);
+
+          const endAngle = Math.atan2(camTargetPos.x, camTargetPos.z);
+          const startAngle = endAngle + camIntro.orbitDirection * 0.92;
+          const curAngle = startAngle + (endAngle - startAngle) * ease;
+
+          const endRadius = Math.hypot(camTargetPos.x, camTargetPos.z);
+          const curRadius = camIntro.orbitRadius + (endRadius - camIntro.orbitRadius) * ease;
+          const curHeight = camIntro.startHeight + (camTargetPos.y - camIntro.startHeight) * ease;
+
+          camera.position.set(
+            Math.sin(curAngle) * curRadius,
+            curHeight,
+            Math.cos(curAngle) * curRadius
+          );
+          camCurrentLook.lerp(camTargetLook, Math.min(1, dt * 8 + ease * 0.35));
+
+          if (rawT >= 1) {
+            camIntro.active = false;
+            camera.position.copy(camTargetPos);
+            camCurrentLook.copy(camTargetLook);
+          }
+        } else {
+          camera.position.lerp(camTargetPos, dt * 6);
+          camCurrentLook.lerp(camTargetLook, dt * 8);
+        }
+
+        if (camShake > 0) {
+          camera.position.x += (Math.random() - 0.5) * camShake;
+          camera.position.y += (Math.random() - 0.5) * camShake;
+          camShake = Math.max(0, camShake - dt * 2.4);
+        }
+        camera.lookAt(camCurrentLook);
+
+        renderer.render(scene, camera);
+      }
+
+      // Initialize first arena immediately on load
+      applyThemeToScene();
+      loadNextQuestion();
+      requestAnimationFrame(renderLoop);
+
+    } catch (err) {
+      const errBox = document.getElementById('engine-error');
+      const errMsg = document.getElementById('engine-error-msg');
+      if (errBox && errMsg) {
+        errBox.classList.remove('hidden');
+        errBox.classList.add('flex');
+        errMsg.textContent = err && err.message ? err.message : String(err);
+      }
+    }
+  });
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Quizee PWA Offline Service Worker
-const CACHE_NAME = 'quizee-offline-v53';
+const CACHE_NAME = 'quizee-offline-v55';
 
 // Fast core app shell (installs in <300ms so beforeinstallprompt fires immediately)
 const CORE_SHELL_ASSETS = [
@@ -9,6 +9,7 @@ const CORE_SHELL_ASSETS = [
     './fatman-gk.html',
     './neetumam-english.html',
     './byjus-gk.html',
+    './arena-game.html',
     './tables.html',
     './tasks.html',
     './assets/quizee-theme.css?v=15',
@@ -21,6 +22,8 @@ const CORE_SHELL_ASSETS = [
     './assets/quizee-book-reader.js?v=2',
     './assets/topic-icons.js?v=1',
     './assets/quizee-star-ratings.js?v=3',
+    './assets/quizee-voice-reader.js?v=1',
+    './assets/quizee-arena-launcher.js?v=1',
     './assets/web_tests.css?v=4.10',
     './assets/web_tests.js?v=4.9',
     './assets/byjus_gk.css?v=8',

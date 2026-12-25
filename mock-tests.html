@@ -468,6 +468,8 @@
                 </div>
                 <div class="test-header-right">
                     <span class="test-score-pill" id="webTestScorePill">Score: 0</span>
+                    <button type="button" class="btn-test-translate" data-quizee-voice-toggle title="Toggle Question Voice"><span data-voice-icon>🔊</span> <span data-voice-label>Voice ON</span></button>
+                    <button type="button" class="btn-test-translate" data-quizee-voice-lang title="Voice Language Mode">Auto</button>
                     <button class="btn-test-translate" id="btnTestTranslate" onclick="window.toggleTestLanguage()">अ / A Hindi</button>
                 </div>
             </div>
@@ -556,7 +558,9 @@
 
     <!-- Scripts -->
     <script src="data/all_questions.js?v=4.6"></script>
-    <script src="assets/web_tests.js?v=5.2"></script>
+    <script src="assets/quizee-voice-reader.js?v=1"></script>
+    <script src="assets/quizee-arena-launcher.js?v=1"></script>
+    <script src="assets/web_tests.js?v=5.5"></script>
     <script>
         let currentLevel = 2;
 
