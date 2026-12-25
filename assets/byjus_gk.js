@@ -392,6 +392,7 @@
             isAnswerLocked: false,
             isHindiMode: false,
             reviewItems: [],
+            revenge: window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null,
             timerSeconds: 0,
             timerInterval: null
         };
@@ -432,6 +433,7 @@
             isAnswerLocked: false,
             isHindiMode: false,
             reviewItems: [],
+            revenge: window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null,
             timerSeconds: 0,
             timerInterval: null
         };
@@ -491,12 +493,17 @@
     }
 
     function renderCurrentQuestion() {
+        const revActive = activeQuiz.revenge && activeQuiz.revenge.active;
         const total = activeQuiz.questions.length;
         const currentNum = activeQuiz.currentIndex + 1;
-        const q = activeQuiz.questions[activeQuiz.currentIndex];
+        const q = revActive ? revActive.q : activeQuiz.questions[activeQuiz.currentIndex];
 
         const progressEl = document.getElementById('byjusQuizProgressText');
-        if (progressEl) progressEl.textContent = `Question ${currentNum} of ${total}`;
+        if (progressEl) {
+            progressEl.textContent = revActive
+                ? `✨ Golden Revenge (Q${revActive.origNum} Reminder)`
+                : `Question ${currentNum} of ${total}`;
+        }
 
         const fillEl = document.getElementById('byjusQuizProgressFill');
         if (fillEl) {
@@ -505,8 +512,17 @@
         }
 
         const catTag = document.getElementById('byjusQuestionCategoryTag');
-        if (catTag) {
-            catTag.textContent = `${q.category || activeQuiz.category} • ${q.topicTitle || activeQuiz.topicTitle}`;
+        const normalTag = `${q.category || activeQuiz.category} • ${q.topicTitle || activeQuiz.topicTitle}`;
+        if (window.QuizeeRevenge) {
+            window.QuizeeRevenge.applyCardUI(
+                '#byjusQuizModal .byjus-q-card',
+                catTag,
+                !!revActive,
+                revActive ? revActive.origNum : 0,
+                normalTag
+            );
+        } else if (catTag) {
+            catTag.textContent = normalTag;
         }
 
         const qTextEl = document.getElementById('byjusQuestionText');
@@ -551,13 +567,18 @@
         if (activeQuiz.isAnswerLocked) return;
         activeQuiz.isAnswerLocked = true;
 
-        const q = activeQuiz.questions[activeQuiz.currentIndex];
+        const revActive = activeQuiz.revenge && activeQuiz.revenge.active;
+        const q = revActive ? revActive.q : activeQuiz.questions[activeQuiz.currentIndex];
         const isCorrect = (selectedIndex === q.correctIndex);
         const optionsBtns = document.querySelectorAll('.byjus-option-btn');
 
         if (isCorrect) {
-            activeQuiz.score++;
-            updateScorePill();
+            if (!revActive) {
+                activeQuiz.score++;
+                updateScorePill();
+            }
+        } else if (!revActive && window.QuizeeRevenge) {
+            window.QuizeeRevenge.queueWrong(activeQuiz.revenge, q, activeQuiz.currentIndex + 1, 3);
         }
 
         optionsBtns.forEach((btn, idx) => {
@@ -569,18 +590,20 @@
             }
         });
 
-        activeQuiz.reviewItems.push({
-            question: q.question,
-            hindiQuestion: q.hindiQuestion,
-            options: q.options,
-            hindiOptions: q.hindiOptions,
-            selectedIndex: selectedIndex,
-            correctIndex: q.correctIndex,
-            isCorrect: isCorrect,
-            isSkipped: false,
-            explanation: q.explanation,
-            hindiExplanation: q.hindiExplanation
-        });
+        if (!revActive) {
+            activeQuiz.reviewItems.push({
+                question: q.question,
+                hindiQuestion: q.hindiQuestion,
+                options: q.options,
+                hindiOptions: q.hindiOptions,
+                selectedIndex: selectedIndex,
+                correctIndex: q.correctIndex,
+                isCorrect: isCorrect,
+                isSkipped: false,
+                explanation: q.explanation,
+                hindiExplanation: q.hindiExplanation
+            });
+        }
 
         showExplanationBox(q, isCorrect);
 
@@ -647,7 +670,28 @@
     };
 
     window.byjusNextQuestion = function () {
-        if (activeQuiz.currentIndex + 1 < activeQuiz.questions.length) {
+        if (activeQuiz.revenge && activeQuiz.revenge.active) {
+            activeQuiz.revenge.active = null;
+            if (activeQuiz.currentIndex + 1 < activeQuiz.questions.length) {
+                activeQuiz.currentIndex++;
+                renderCurrentQuestion();
+            } else {
+                const nextDue = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeQuiz.revenge, true) : null;
+                if (nextDue) {
+                    renderCurrentQuestion();
+                } else {
+                    finishQuiz();
+                }
+            }
+            return;
+        }
+        const isLast = activeQuiz.currentIndex + 1 >= activeQuiz.questions.length;
+        const due = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeQuiz.revenge, isLast) : null;
+        if (due) {
+            renderCurrentQuestion();
+            return;
+        }
+        if (!isLast) {
             activeQuiz.currentIndex++;
             renderCurrentQuestion();
         } else {

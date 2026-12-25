@@ -725,6 +725,7 @@
         activeTest.allHindiMode = false;
         activeTest.usedImageUrls = new Set();
         activeTest.reviewItems = [];
+        activeTest.revenge = window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null;
         activeTest.timerSeconds = 0;
 
         clearInterval(activeTest.timerInterval);
@@ -752,14 +753,19 @@
     }
 
     function displayActiveQuestion(index) {
-        if (index < 0 || index >= activeTest.questions.length) return;
+        const revActive = activeTest.revenge && activeTest.revenge.active;
+        if (!revActive && (index < 0 || index >= activeTest.questions.length)) return;
 
-        activeTest.currentIndex = index;
+        if (!revActive) activeTest.currentIndex = index;
         activeTest.isAnswerLocked = false;
-        const q = activeTest.questions[index];
+        const q = revActive ? revActive.q : activeTest.questions[index];
 
         const progressEl = document.getElementById('webTestHeaderProgress');
-        if (progressEl) progressEl.textContent = `Q ${index + 1} of ${activeTest.questions.length}`;
+        if (progressEl) {
+            progressEl.textContent = revActive
+                ? `✨ Golden Revenge (Q${revActive.origNum} Reminder)`
+                : `Q ${activeTest.currentIndex + 1} of ${activeTest.questions.length}`;
+        }
 
         const scorePill = document.getElementById('webTestScorePill');
         if (scorePill) scorePill.textContent = `Score: ${activeTest.score}`;
@@ -771,7 +777,17 @@
         }
 
         const catTag = document.getElementById('webQuestionCategory');
-        if (catTag) catTag.textContent = q.category || 'SSC Exam';
+        if (window.QuizeeRevenge) {
+            window.QuizeeRevenge.applyCardUI(
+                '#webTestModal .web-question-card',
+                catTag,
+                !!revActive,
+                revActive ? revActive.origNum : 0,
+                q.category || 'SSC Exam'
+            );
+        } else if (catTag) {
+            catTag.textContent = q.category || 'SSC Exam';
+        }
 
         // Diagram support for Geometry & Shapes
         const diagBox = document.getElementById('webQuestionDiagram');
@@ -993,7 +1009,8 @@
         if (activeTest.isAnswerLocked) return;
         activeTest.isAnswerLocked = true;
 
-        const currentQ = activeTest.questions[activeTest.currentIndex];
+        const revActive = activeTest.revenge && activeTest.revenge.active;
+        const currentQ = revActive ? revActive.q : activeTest.questions[activeTest.currentIndex];
         const isCorrect = (selectedIndex === currentQ.correctIndex);
 
         const allButtons = document.querySelectorAll('.web-option-btn');
@@ -1001,14 +1018,19 @@
 
         const chosenBtn = allButtons[selectedIndex];
         if (isCorrect) {
-            activeTest.score++;
-            document.getElementById('webTestScorePill').textContent = `Score: ${activeTest.score}`;
+            if (!revActive) {
+                activeTest.score++;
+                document.getElementById('webTestScorePill').textContent = `Score: ${activeTest.score}`;
+            }
             if (chosenBtn) {
                 chosenBtn.classList.add('opt-correct');
                 const icon = chosenBtn.querySelector('.web-option-feedback-icon');
                 if (icon) icon.textContent = '✓';
             }
         } else {
+            if (!revActive && window.QuizeeRevenge && !activeTest.isMock) {
+                window.QuizeeRevenge.queueWrong(activeTest.revenge, currentQ, activeTest.currentIndex + 1, 3);
+            }
             if (chosenBtn) {
                 chosenBtn.classList.add('opt-wrong');
                 const icon = chosenBtn.querySelector('.web-option-feedback-icon');
@@ -1022,12 +1044,14 @@
             }
         }
 
-        activeTest.reviewItems.push({
-            qNum: activeTest.currentIndex + 1,
-            question: currentQ,
-            selectedIndex,
-            isCorrect
-        });
+        if (!revActive) {
+            activeTest.reviewItems.push({
+                qNum: activeTest.currentIndex + 1,
+                question: currentQ,
+                selectedIndex,
+                isCorrect
+            });
+        }
 
         // Show Formula & Trick explanation card
         showQuestionExplanation(currentQ);
@@ -1415,7 +1439,29 @@
     }
 
     function handleNextQuestion() {
-        if (activeTest.currentIndex + 1 < activeTest.questions.length) {
+        if (activeTest.revenge && activeTest.revenge.active) {
+            activeTest.revenge.active = null;
+            if (activeTest.currentIndex + 1 < activeTest.questions.length) {
+                displayActiveQuestion(activeTest.currentIndex + 1);
+            } else {
+                const nextDue = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeTest.revenge, true) : null;
+                if (nextDue) {
+                    displayActiveQuestion(activeTest.currentIndex);
+                } else {
+                    showWebTestResults();
+                }
+            }
+            return;
+        }
+        const isLast = activeTest.currentIndex + 1 >= activeTest.questions.length;
+        const due = (!activeTest.isMock && window.QuizeeRevenge)
+            ? window.QuizeeRevenge.popDue(activeTest.revenge, isLast)
+            : null;
+        if (due) {
+            displayActiveQuestion(activeTest.currentIndex);
+            return;
+        }
+        if (!isLast) {
             displayActiveQuestion(activeTest.currentIndex + 1);
         } else {
             showWebTestResults();

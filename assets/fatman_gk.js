@@ -738,6 +738,7 @@
             usedImageUrls: new Set(),
             recordAttempts: !!isFullSetMode,
             reviewItems: [],
+            revenge: window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null,
             timerSeconds: 0,
             timerInterval: null
         };
@@ -771,18 +772,31 @@
     }
 
     function displayActiveQuestion(idx) {
-        activeTest.currentIndex = idx;
+        const revActive = activeTest.revenge && activeTest.revenge.active;
+        if (!revActive) activeTest.currentIndex = idx;
         activeTest.isAnswerLocked = false;
 
         const total = activeTest.questions.length;
-        const currentQ = activeTest.questions[idx];
+        const currentQ = revActive ? revActive.q : activeTest.questions[idx];
 
-        document.getElementById('webTestHeaderProgress').textContent = `Question ${idx + 1} of ${total}`;
-        document.getElementById('webTestProgressFill').style.width = `${Math.round((idx / total) * 100)}%`;
+        document.getElementById('webTestHeaderProgress').textContent = revActive
+            ? `✨ Golden Revenge (Q${revActive.origNum} Reminder)`
+            : `Question ${activeTest.currentIndex + 1} of ${total}`;
+        document.getElementById('webTestProgressFill').style.width = `${Math.round((activeTest.currentIndex / total) * 100)}%`;
 
         const topicTag = document.getElementById('fatmanQTopicTag');
         const pageTag = document.getElementById('fatmanQPageTag');
-        if (topicTag) topicTag.textContent = currentQ.topic || 'Fatman GK';
+        if (window.QuizeeRevenge) {
+            window.QuizeeRevenge.applyCardUI(
+                '#webTestModal .web-question-card',
+                topicTag,
+                !!revActive,
+                revActive ? revActive.origNum : 0,
+                currentQ.topic || 'Fatman GK'
+            );
+        } else if (topicTag) {
+            topicTag.textContent = currentQ.topic || 'Fatman GK';
+        }
         if (pageTag) pageTag.textContent = currentQ.bookPage ? `Fatman GK · p.${currentQ.bookPage}` : '';
 
         const expBox = document.getElementById('webQuestionExplanation');
@@ -812,7 +826,7 @@
         renderQuestionTextAndOptions(currentQ);
         prefetchQuestionVisual(currentQ);
 
-        const prevReview = activeTest.reviewItems.find(r => r.qNum === idx + 1);
+        const prevReview = !revActive && activeTest.reviewItems.find(r => r.qNum === idx + 1);
         if (prevReview) {
             activeTest.isAnswerLocked = true;
             const allButtons = document.querySelectorAll('#webOptionsContainer .web-option-btn');
@@ -897,7 +911,8 @@
         if (activeTest.isAnswerLocked) return;
         activeTest.isAnswerLocked = true;
 
-        const currentQ = activeTest.questions[activeTest.currentIndex];
+        const revActive = activeTest.revenge && activeTest.revenge.active;
+        const currentQ = revActive ? revActive.q : activeTest.questions[activeTest.currentIndex];
         const isCorrect = (selectedIndex === currentQ.correctIndex);
 
         const allButtons = document.querySelectorAll('#webOptionsContainer .web-option-btn');
@@ -905,14 +920,19 @@
 
         const chosenBtn = allButtons[selectedIndex];
         if (isCorrect) {
-            activeTest.score++;
-            document.getElementById('webTestScorePill').textContent = `Score: ${activeTest.score}`;
+            if (!revActive) {
+                activeTest.score++;
+                document.getElementById('webTestScorePill').textContent = `Score: ${activeTest.score}`;
+            }
             if (chosenBtn) {
                 chosenBtn.classList.add('opt-correct');
                 const icon = chosenBtn.querySelector('.web-option-feedback-icon');
                 if (icon) icon.textContent = '✓';
             }
         } else {
+            if (!revActive && window.QuizeeRevenge) {
+                window.QuizeeRevenge.queueWrong(activeTest.revenge, currentQ, activeTest.currentIndex + 1, 3);
+            }
             if (chosenBtn) {
                 chosenBtn.classList.add('opt-wrong');
                 const icon = chosenBtn.querySelector('.web-option-feedback-icon');
@@ -926,17 +946,19 @@
             }
         }
 
-        if (activeTest.recordAttempts) {
+        if (!revActive && activeTest.recordAttempts) {
             recordQuestionAttempt(currentQ, isCorrect);
         }
 
-        activeTest.reviewItems.push({
-            qNum: activeTest.currentIndex + 1,
-            qIndex: activeTest.currentIndex,
-            question: currentQ,
-            selectedIndex,
-            isCorrect
-        });
+        if (!revActive) {
+            activeTest.reviewItems.push({
+                qNum: activeTest.currentIndex + 1,
+                qIndex: activeTest.currentIndex,
+                question: currentQ,
+                selectedIndex,
+                isCorrect
+            });
+        }
 
         showQuestionExplanation(currentQ);
         showQuestionVisual(currentQ);
@@ -1292,7 +1314,27 @@
     }
 
     window.handleNextQuestion = function () {
-        if (activeTest.currentIndex + 1 < activeTest.questions.length) {
+        if (activeTest.revenge && activeTest.revenge.active) {
+            activeTest.revenge.active = null;
+            if (activeTest.currentIndex + 1 < activeTest.questions.length) {
+                displayActiveQuestion(activeTest.currentIndex + 1);
+            } else {
+                const nextDue = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeTest.revenge, true) : null;
+                if (nextDue) {
+                    displayActiveQuestion(activeTest.currentIndex);
+                } else {
+                    showWebTestResults();
+                }
+            }
+            return;
+        }
+        const isLast = activeTest.currentIndex + 1 >= activeTest.questions.length;
+        const due = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeTest.revenge, isLast) : null;
+        if (due) {
+            displayActiveQuestion(activeTest.currentIndex);
+            return;
+        }
+        if (!isLast) {
             displayActiveQuestion(activeTest.currentIndex + 1);
         } else {
             showWebTestResults();

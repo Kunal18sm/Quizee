@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="assets/quizee-voice-reader.js?v=1"></script>
+  <script src="assets/quizee-arena-launcher.js?v=1"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * {
@@ -172,6 +173,14 @@
     .animate-life-loss {
       animation: lifeShake 0.45s ease-in-out;
     }
+    .golden-revenge-hud {
+      border-color: rgba(251, 191, 36, 0.78) !important;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35) !important;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(18, 20, 23, 0.94)) !important;
+    }
+    body.theme-day .golden-revenge-hud {
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.97), rgba(255, 255, 255, 0.96)) !important;
+    }
   </style>
 </head>
 <body class="theme-day">
@@ -216,7 +225,7 @@
     </div>
 
     <!-- Top-Center: Compact Question Card -->
-    <div class="hud-surface px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-2xl flex-1 max-w-3xl pointer-events-auto min-w-0">
+    <div id="q-card-box" class="hud-surface px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-2xl flex-1 max-w-3xl pointer-events-auto min-w-0">
       <div class="flex items-center justify-between gap-2 mb-0.5">
         <div class="flex items-center gap-2 min-w-0">
           <span id="q-meta" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider shrink-0">POLITY • 1 / 50</span>
@@ -566,7 +575,7 @@
        * ============================================================================
        */
       const FIXED_X = [-6, -2, 2, 6]; // Strict left-to-right alignment for Option A, B, C, D
-      const WORLDS = ['TRACKS', 'BUBBLES', 'KBC', 'RESCUE', 'ROOMS'];
+      const WORLDS = ['TRACKS', 'BUBBLES', 'KBC', 'RESCUE', 'ROOMS', 'CASTLE'];
       const WORLD_META = {
         TRACKS: {
           gameName: 'Train Track Bachao',
@@ -597,6 +606,12 @@
           gameDesc: 'Saamne 4 garden rooms hain. Sahi option wale safe room mein ghuso—baaki 3 kamron mein aag lag jayegi aur safe room mein golden treasure khulega!',
           icon: '🚪',
           actionText: 'ENTER'
+        },
+        CASTLE: {
+          gameName: 'Castle Siege (Monster Wave)',
+          gameDesc: 'Saamne se 5 monsters ki sena castle ki taraf aa rahi hai! Har sahi jawab par castle se fireball niklega aur 1 monster khatam hoga; galat jawab par jaadu se 1 naya monster aa jayega! Saare monsters khatam hote hi agla game shuru hoga!',
+          icon: '🏰',
+          actionText: 'ATTACK'
         }
       };
 
@@ -626,6 +641,8 @@
         arenaTitle: initialTitle,
         returnUrl: initialReturnUrl,
         missedBank: [],
+        revenge: window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null,
+        castleWave: { active: false, maxMonsters: 9, count: 0 },
         qIndex: 0,
         lives: 7,
         maxLives: 7,
@@ -1265,6 +1282,7 @@
        * 6. UI HELPERS & ACTION BUTTON CONTROLS
        * ============================================================================
        */
+      const elQCardBox = document.getElementById('q-card-box');
       const elQMeta = document.getElementById('q-meta');
       const elArenaSetTitle = document.getElementById('arena-set-title');
       const elLivesHud = document.getElementById('lives-hud');
@@ -1304,6 +1322,9 @@
         state.qIndex = 0;
         state.correctCount = 0;
         state.missedBank = [];
+        state.revenge = window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null;
+        state.castleWave.active = false;
+        state.castleWave.count = 0;
         const missedEl = document.getElementById('missed-count');
         if (missedEl) missedEl.textContent = '0';
         updateLivesHUD(false);
@@ -1402,6 +1423,9 @@
       }
 
       function getMCQ() {
+        if (state.revenge && state.revenge.active) {
+          return state.revenge.active.q;
+        }
         return state.mcqBank[state.qIndex % state.mcqBank.length];
       }
 
@@ -2393,22 +2417,321 @@
 
       /**
        * ============================================================================
+       * 11B. MINI-GAME 6: CASTLE SIEGE (5 MONSTER WAVE)
+       * ============================================================================
+       */
+      const CASTLE_SHARED = {
+        bodyGeo: new THREE.BoxGeometry(0.95, 1.2, 0.8),
+        headGeo: new THREE.SphereGeometry(0.42, 10, 10),
+        hornGeo: new THREE.ConeGeometry(0.11, 0.42, 6),
+        eyeGeo: new THREE.SphereGeometry(0.08, 6, 6),
+        bodyMat: new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: 0.55 }),
+        headMat: new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.5 }),
+        hornMat: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }),
+        eyeMat: new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
+        orbGeo: new THREE.SphereGeometry(0.38, 12, 12),
+        orbMat: new THREE.MeshBasicMaterial({ color: 0xf97316 })
+      };
+
+      function createCastleMonster(x, z) {
+        const mg = new THREE.Group();
+        const body = new THREE.Mesh(CASTLE_SHARED.bodyGeo, CASTLE_SHARED.bodyMat);
+        body.position.y = 0.6;
+        body.castShadow = true;
+
+        const head = new THREE.Mesh(CASTLE_SHARED.headGeo, CASTLE_SHARED.headMat);
+        head.position.set(0, 1.45, 0.1);
+
+        const h1 = new THREE.Mesh(CASTLE_SHARED.hornGeo, CASTLE_SHARED.hornMat);
+        h1.position.set(-0.22, 0.38, 0);
+        h1.rotation.z = 0.4;
+        const h2 = h1.clone();
+        h2.position.x = 0.22;
+        h2.rotation.z = -0.4;
+
+        const e1 = new THREE.Mesh(CASTLE_SHARED.eyeGeo, CASTLE_SHARED.eyeMat);
+        e1.position.set(-0.15, 0.05, 0.36);
+        const e2 = e1.clone();
+        e2.position.x = 0.15;
+
+        head.add(h1, h2, e1, e2);
+        mg.add(body, head);
+        mg.position.set(x, 0, z);
+        mg.userData = { phase: Math.random() * 6, speed: 0.35 + Math.random() * 0.2 };
+        return mg;
+      }
+
+      function buildCastleWorld(mcq) {
+        addScenicBackdrop(0x7dd3fc, 0.008);
+        camTargetPos.set(0, 8.2, 16.5);
+        camTargetLook.set(0, 2.2, -4.0);
+
+        TEX.grass.repeat.set(18, 18);
+        const grass = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 140),
+          new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.9 })
+        );
+        grass.rotation.x = -Math.PI / 2;
+        grass.receiveShadow = true;
+        worldGroup.add(grass);
+
+        TEX.stone.repeat.set(6, 12);
+        const road = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 0.14, 38),
+          new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.85 })
+        );
+        road.position.set(0, 0.07, -7);
+        road.receiveShadow = true;
+        worldGroup.add(road);
+
+        // Knowledge Castle in foreground
+        const castleGroup = new THREE.Group();
+        const wallMat = new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.7 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
+        const mainWall = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.4, 2.2), wallMat);
+        mainWall.position.set(0, 1.2, 6.4);
+        mainWall.castShadow = true;
+        castleGroup.add(mainWall);
+
+        [-7.2, 7.2].forEach(tx => {
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 4.2, 12), wallMat);
+          tower.position.set(tx, 2.1, 6.4);
+          tower.castShadow = true;
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(1.45, 1.8, 12), roofMat);
+          cone.position.set(tx, 5.1, 6.4);
+          castleGroup.add(tower, cone);
+        });
+
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.75, 0),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.7, roughness: 0.2 })
+        );
+        crystal.position.set(0, 3.2, 6.4);
+        castleGroup.add(crystal);
+        worldGroup.add(castleGroup);
+
+        // 4 Option Rune Pillars + Signs
+        const letters = ['A', 'B', 'C', 'D'];
+        const runePads = [];
+        const signs = [];
+        const padGeo = new THREE.CylinderGeometry(1.15, 1.3, 0.45, 16);
+        FIXED_X.forEach((x, idx) => {
+          const pad = new THREE.Mesh(
+            padGeo,
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
+          );
+          pad.position.set(x, 0.25, 2.0);
+          pad.userData = { optionIdx: idx };
+          interactiveTargets.push(pad);
+          worldGroup.add(pad);
+          runePads.push(pad);
+
+          const sign = createOptionSign(letters[idx], mcq.options[idx], '#7c3aed');
+          sign.position.set(x, 2.05, 2.0);
+          worldGroup.add(sign);
+          signs.push(sign);
+        });
+
+        // Spawn 5 Monsters at a distance
+        const monsters = [];
+        const spawnSlots = [-5.4, -2.7, 0, 2.7, 5.4];
+        spawnSlots.forEach((mx, i) => {
+          const m = createCastleMonster(mx, -13 - (i % 2) * 2.5);
+          worldGroup.add(m);
+          monsters.push(m);
+        });
+
+        state.wd = { castleGroup, crystal, runePads, signs, monsters, fireballs: [] };
+      }
+
+      function updateCastleOptionSigns(mcq) {
+        const wd = state.wd;
+        if (!wd || !wd.signs) return;
+        const letters = ['A', 'B', 'C', 'D'];
+        wd.signs.forEach((oldSign, idx) => {
+          const pos = oldSign.position.clone();
+          worldGroup.remove(oldSign);
+          if (oldSign.material) {
+            if (oldSign.material.map) oldSign.material.map.dispose();
+            oldSign.material.dispose();
+          }
+          const newSign = createOptionSign(letters[idx], mcq.options[idx], '#7c3aed');
+          newSign.position.copy(pos);
+          worldGroup.add(newSign);
+          wd.signs[idx] = newSign;
+        });
+      }
+
+      function updateCastleWorld(dt, t) {
+        const wd = state.wd;
+        if (!wd || !wd.monsters) return;
+
+        if (wd.crystal) {
+          wd.crystal.rotation.y = t * 1.8;
+          wd.crystal.position.y = 3.2 + Math.sin(t * 3) * 0.18;
+        }
+
+        if (wd.runePads) {
+          wd.runePads.forEach((p, idx) => {
+            p.material.color.setHex(idx === state.selectedIdx ? 0x8b5cf6 : 0x334155);
+          });
+        }
+
+        // Monsters march toward the castle gate (z = 4.6)
+        let breachedMonster = null;
+        if (state.phase === 'PLAYING' || state.phase === 'ANIMATING') {
+          for (let i = 0; i < wd.monsters.length; i++) {
+            const m = wd.monsters[i];
+            m.position.y = Math.abs(Math.sin(t * 5 + m.userData.phase)) * 0.16;
+            m.rotation.z = Math.sin(t * 4 + m.userData.phase) * 0.08;
+            m.position.z += m.userData.speed * dt;
+            if (m.position.z >= 4.6 && state.phase === 'PLAYING') {
+              breachedMonster = m;
+              break;
+            }
+          }
+        }
+        if (breachedMonster) {
+          state.castleWave.active = false;
+          camShake = 0.95;
+          sfx.boom();
+          emitParticles(breachedMonster.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xef4444, 40, 12, -10, 1.3);
+          resolveOutcome(false, "💀 DEFEATED! Monster castle ke gate tak pahunch gaya!");
+          return;
+        }
+
+        // Fireball flight
+        for (let i = wd.fireballs.length - 1; i >= 0; i--) {
+          const fb = wd.fireballs[i];
+          const target = fb.target;
+          if (!target) {
+            worldGroup.remove(fb.mesh);
+            wd.fireballs.splice(i, 1);
+            continue;
+          }
+          const targetPos = target.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+          const dir = targetPos.sub(fb.mesh.position);
+          const dist = dir.length();
+          if (dist < 0.85) {
+            worldGroup.remove(fb.mesh);
+            wd.fireballs.splice(i, 1);
+
+            const mIdx = wd.monsters.indexOf(target);
+            if (mIdx !== -1) wd.monsters.splice(mIdx, 1);
+            worldGroup.remove(target);
+            sfx.boom();
+            camShake = 0.65;
+            emitParticles(target.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xf97316, 32, 11, -10, 1.25);
+
+            const rem = wd.monsters.length;
+            if (rem <= 0) {
+              state.castleWave.active = false;
+        state.castleWave.count = 0;
+              emitParticles(new THREE.Vector3(0, 4, -4), 0xfacc15, 45, 12, -8, 1.3);
+              resolveOutcome(true, "🏰 WAVE CLEARED! Saare monsters khatam! Agla game shuru!");
+            } else {
+              resolveOutcome(true, `💥 1 Monster Khatam! (${rem} Monsters bache hain)`);
+            }
+          } else {
+            dir.normalize();
+            fb.mesh.position.addScaledVector(dir, 32 * dt);
+            if (Math.random() < 0.6) {
+              emitParticles(fb.mesh.position, 0xfacc15, 1, 2.5, 1, 0.6);
+            }
+          }
+        }
+      }
+
+      function fireCastleAttack(isCorrect) {
+        if (state.phase !== 'PLAYING') return;
+        const wd = state.wd;
+        state.phase = 'ANIMATING';
+        elActionBtn.disabled = true;
+        elActionBtn.classList.add('opacity-50');
+
+        if (isCorrect && wd.monsters.length > 0) {
+          // Pick closest monster
+          let target = wd.monsters[0];
+          wd.monsters.forEach(m => { if (m.position.z > target.position.z) target = m; });
+          const orb = new THREE.Mesh(CASTLE_SHARED.orbGeo, CASTLE_SHARED.orbMat);
+          orb.position.set(0, 3.2, 6.2);
+          worldGroup.add(orb);
+          sfx.cannon();
+          wd.fireballs.push({ mesh: orb, target });
+        } else {
+          // Wrong answer: +1 Monster magically spawns!
+          sfx.growl();
+          camShake = 0.7;
+          if (wd.monsters.length < state.castleWave.maxMonsters) {
+            const nx = (Math.random() - 0.5) * 11;
+            const nz = -15 - Math.random() * 4;
+            const newM = createCastleMonster(nx, nz);
+            worldGroup.add(newM);
+            wd.monsters.push(newM);
+            emitParticles(new THREE.Vector3(nx, 1.2, nz), 0xa855f7, 28, 9, 4, 1.15);
+          }
+          const rem = wd.monsters.length;
+          setTimeout(() => {
+            resolveOutcome(false, `😈 JAADU SE 1 NAYA MONSTER AA GAYA! (Ab ${rem} Monsters)`);
+          }, 650);
+        }
+      }
+
+      /**
+       * ============================================================================
        * 12. QUESTION FLOW, OUTCOME RESOLUTION & INTERACTION HANDLERS
        * ============================================================================
        */
+      function advanceToNextArenaQuestion() {
+        if (state.revenge && state.revenge.active) {
+          state.revenge.active = null;
+          if (state.qIndex + 1 < state.mcqBank.length) {
+            state.qIndex++;
+            loadNextQuestion();
+          } else {
+            const nextDue = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(state.revenge, true) : null;
+            if (nextDue) {
+              loadNextQuestion();
+            } else {
+              state.qIndex++;
+              loadNextQuestion();
+            }
+          }
+          return;
+        }
+        const isLast = state.qIndex + 1 >= state.mcqBank.length;
+        const due = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(state.revenge, isLast) : null;
+        if (due) {
+          loadNextQuestion();
+          return;
+        }
+        state.qIndex++;
+        loadNextQuestion();
+      }
+
       function loadNextQuestion() {
         clearTimeout(autoNextTimer);
         clearTimeout(gameOverTimer);
-        if (state.qIndex >= state.mcqBank.length) {
+        const revActive = state.revenge && state.revenge.active;
+        if (!revActive && state.qIndex >= state.mcqBank.length) {
+          state.castleWave.active = false;
+        state.castleWave.count = 0;
           showSubsetComplete();
           return;
         }
-        clearWorld();
         const mcq = getMCQ();
+        const stayInCastleWave = state.castleWave.active && state.world === 'CASTLE' && state.wd && state.wd.monsters && state.wd.monsters.length > 0;
 
-        const candidates = WORLDS.filter(w => w !== state.lastWorld);
-        state.world = candidates[Math.floor(Math.random() * candidates.length)];
-        state.lastWorld = state.world;
+        if (!stayInCastleWave) {
+          clearWorld();
+          const candidates = WORLDS.filter(w => w !== state.lastWorld && !(w === 'CASTLE' && state.castleWave.count >= 3));
+          state.world = candidates[Math.floor(Math.random() * candidates.length)];
+          state.lastWorld = state.world;
+          if (state.world === 'CASTLE') {
+            state.castleWave.active = true;
+            state.castleWave.count++;
+          }
+        }
 
         state.phase = 'PLAYING';
         state.selectedIdx = 0;
@@ -2418,7 +2741,15 @@
         const meta = WORLD_META[state.world];
         const currentNum = state.qIndex + 1;
         const categoryLabel = (mcq.tag || mcq.cat || 'GK').toUpperCase();
-        elQMeta.textContent = `${categoryLabel} • ${currentNum} / ${state.mcqBank.length}`;
+        if (elQCardBox) elQCardBox.classList.toggle('golden-revenge-hud', !!revActive);
+        if (revActive) {
+          elQMeta.textContent = `✨ GOLDEN REVENGE • Q${revActive.origNum} REMINDER`;
+        } else if (state.world === 'CASTLE') {
+          const mCount = stayInCastleWave ? state.wd.monsters.length : 5;
+          elQMeta.textContent = `🏰 ${mCount} MONSTERS • ${currentNum} / ${state.mcqBank.length}`;
+        } else {
+          elQMeta.textContent = `${categoryLabel} • ${currentNum} / ${state.mcqBank.length}`;
+        }
         if (elArenaSetTitle) {
           if (state.arenaTitle) {
             elArenaSetTitle.textContent = state.arenaTitle;
@@ -2444,8 +2775,12 @@
         else if (state.world === 'KBC') buildKbcWorld(mcq);
         else if (state.world === 'RESCUE') buildRescueWorld(mcq);
         else if (state.world === 'ROOMS') buildRoomsWorld(mcq);
+        else if (state.world === 'CASTLE') {
+          if (stayInCastleWave) updateCastleOptionSigns(mcq);
+          else buildCastleWorld(mcq);
+        }
 
-        triggerCameraSwoop();
+        if (!stayInCastleWave) triggerCameraSwoop();
         if (window.QuizeeVoice) {
           setTimeout(() => {
             if (state.phase === 'PLAYING' && getMCQ() === mcq) {
@@ -2474,8 +2809,7 @@
             triggerGameOverRestart();
             return;
           }
-          state.qIndex++;
-          loadNextQuestion();
+          advanceToNextArenaQuestion();
           return;
         }
         if (state.phase !== 'PLAYING') return;
@@ -2498,6 +2832,8 @@
           fireCannonShot();
         } else if (state.world === 'RESCUE') {
           triggerWaterSplash();
+        } else if (state.world === 'CASTLE') {
+          fireCastleAttack(chosen === mcq.ans);
         } else if (state.world === 'ROOMS') {
           state.phase = 'ANIMATING';
           elActionBtn.disabled = true;
@@ -2551,19 +2887,32 @@
 
         setActionButtonMode('NEXT', '➔', 'NEXT');
 
+        const revActive = state.revenge && state.revenge.active;
         if (isCorrect) {
-          state.correctCount++;
+          if (!revActive) state.correctCount++;
           if (state.world !== 'KBC') sfx.victory();
-          showToast('🏆', 'SAHI JAWAB!', detail, 2600);
+          showToast(
+            revActive ? '✨' : '🏆',
+            revActive ? 'GOLDEN REVENGE COMPLETE!' : 'SAHI JAWAB!',
+            revActive ? 'Shabash! Yeh sawal ab pakka yaad rahega!' : detail,
+            2600
+          );
         } else {
           sfx.defeat();
-          state.lives = Math.max(0, state.lives - 1);
-          updateLivesHUD(true);
-          if (!state.missedBank.includes(mcq)) {
-            state.missedBank.push(mcq);
-            document.getElementById('missed-count').textContent = state.missedBank.length;
+          if (!revActive) {
+            state.lives = Math.max(0, state.lives - 1);
+            updateLivesHUD(true);
+            if (window.QuizeeRevenge) {
+              window.QuizeeRevenge.queueWrong(state.revenge, mcq, state.qIndex + 1, 3);
+            }
+            if (!state.missedBank.includes(mcq)) {
+              state.missedBank.push(mcq);
+              document.getElementById('missed-count').textContent = state.missedBank.length;
+            }
+            showToast('💔', `GALAT JAWAB! (${state.lives}/${state.maxLives} Lives)`, `${detail} Sahi: ${mcq.options[mcq.ans]}`, 2700);
+          } else {
+            showToast('✨', 'GOLDEN REMINDER!', `Yaad rakhein — Sahi: ${mcq.options[mcq.ans]}`, 2700);
           }
-          showToast('💔', `GALAT JAWAB! (${state.lives}/${state.maxLives} Lives)`, `${detail} Sahi: ${mcq.options[mcq.ans]}`, 2700);
         }
 
         clearTimeout(autoNextTimer);
@@ -2573,8 +2922,7 @@
           }, 1700);
         } else {
           autoNextTimer = setTimeout(() => {
-            state.qIndex++;
-            loadNextQuestion();
+            advanceToNextArenaQuestion();
           }, 3200);
         }
       }
@@ -2818,6 +3166,7 @@
         else if (state.world === 'KBC' && state.wd.podiums) updateKbcWorld(dt, t);
         else if (state.world === 'RESCUE' && state.wd.villagers) updateRescueWorld(dt, t);
         else if (state.world === 'ROOMS' && state.wd.pavilions) updateRoomsWorld(dt, t);
+        else if (state.world === 'CASTLE' && state.wd.monsters) updateCastleWorld(dt, t);
 
         updateParticles(dt);
 

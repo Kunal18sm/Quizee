@@ -49,4 +49,44 @@
 
         window.location.href = 'arena-game.html';
     };
+
+    window.QuizeeRevenge = {
+        createState: function () {
+            return { queue: [], steps: 0, active: null };
+        },
+        queueWrong: function (rev, q, origNum, delay) {
+            if (!rev || !q || rev.active) return;
+            const wait = typeof delay === 'number' ? delay : 3;
+            const already = rev.queue.some(item => item.q === q || (q.id && item.q.id === q.id));
+            if (!already) {
+                rev.queue.push({ q: q, origNum: origNum, dueAtStep: rev.steps + wait });
+            }
+        },
+        popDue: function (rev, isLastNormalQuestion) {
+            if (!rev) return null;
+            rev.steps++;
+            const idx = rev.queue.findIndex(item => item.dueAtStep <= rev.steps);
+            if (idx !== -1) {
+                rev.active = rev.queue.splice(idx, 1)[0];
+                return rev.active;
+            }
+            if (isLastNormalQuestion && rev.queue.length > 0) {
+                rev.active = rev.queue.shift();
+                return rev.active;
+            }
+            rev.active = null;
+            return null;
+        },
+        applyCardUI: function (cardSelector, tagEl, isRevenge, origNum, normalTagText) {
+            const card = document.querySelector(cardSelector);
+            if (card) card.classList.toggle('golden-revenge-card', !!isRevenge);
+            if (tagEl) {
+                if (isRevenge) {
+                    tagEl.innerHTML = `<span class="golden-revenge-badge">✨ GOLDEN REVENGE · Q${origNum} Reminder</span>`;
+                } else if (typeof normalTagText === 'string') {
+                    tagEl.textContent = normalTagText;
+                }
+            }
+        }
+    };
 })();

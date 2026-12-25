@@ -557,7 +557,8 @@
             isAnswerLocked: false,
             isHindiMode: false,
             allHindiMode: false,
-            reviewItems: []
+            reviewItems: [],
+            revenge: window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null
         };
 
         document.getElementById('webTestModal').classList.add('active');
@@ -572,13 +573,19 @@
     }
 
     function displayQuestion(idx) {
-        activeTest.currentIndex = idx;
+        const revActive = activeTest.revenge && activeTest.revenge.active;
+        if (!revActive) activeTest.currentIndex = idx;
         activeTest.isAnswerLocked = false;
         const total = activeTest.questions.length;
-        const q = activeTest.questions[idx];
+        const q = revActive ? revActive.q : activeTest.questions[idx];
 
-        document.getElementById('webTestHeaderProgress').textContent = `Question ${idx + 1} of ${total}`;
-        document.getElementById('webTestProgressFill').style.width = `${Math.round((idx / total) * 100)}%`;
+        document.getElementById('webTestHeaderProgress').textContent = revActive
+            ? `✨ Golden Revenge (Q${revActive.origNum} Reminder)`
+            : `Question ${activeTest.currentIndex + 1} of ${total}`;
+        document.getElementById('webTestProgressFill').style.width = `${Math.round((activeTest.currentIndex / total) * 100)}%`;
+
+        const cardEl = document.querySelector('#webTestModal .web-question-card');
+        if (cardEl) cardEl.classList.toggle('golden-revenge-card', !!revActive);
 
         const expBox = document.getElementById('webQuestionExplanation');
         expBox.style.display = 'none';
@@ -595,7 +602,7 @@
 
         renderQAndOpts(q);
 
-        const prevReview = activeTest.reviewItems.find(r => r.qNum === idx + 1);
+        const prevReview = !revActive && activeTest.reviewItems.find(r => r.qNum === idx + 1);
         if (prevReview) {
             activeTest.isAnswerLocked = true;
             const btns = document.querySelectorAll('#webOptionsContainer .web-option-btn');
@@ -666,19 +673,25 @@
     function handleOption(selIdx) {
         if (activeTest.isAnswerLocked) return;
         activeTest.isAnswerLocked = true;
-        const q = activeTest.questions[activeTest.currentIndex];
+        const revActive = activeTest.revenge && activeTest.revenge.active;
+        const q = revActive ? revActive.q : activeTest.questions[activeTest.currentIndex];
         const isCorrect = selIdx === q.correctIndex;
         const btns = document.querySelectorAll('#webOptionsContainer .web-option-btn');
         btns.forEach(b => b.disabled = true);
 
         if (isCorrect) {
-            activeTest.score++;
-            document.getElementById('webTestScorePill').textContent = `Score: ${activeTest.score}`;
+            if (!revActive) {
+                activeTest.score++;
+                document.getElementById('webTestScorePill').textContent = `Score: ${activeTest.score}`;
+            }
             if (btns[selIdx]) {
                 btns[selIdx].classList.add('opt-correct');
                 btns[selIdx].querySelector('.web-option-feedback-icon').textContent = '✓';
             }
         } else {
+            if (!revActive && window.QuizeeRevenge) {
+                window.QuizeeRevenge.queueWrong(activeTest.revenge, q, activeTest.currentIndex + 1, 3);
+            }
             if (btns[selIdx]) {
                 btns[selIdx].classList.add('opt-wrong');
                 btns[selIdx].querySelector('.web-option-feedback-icon').textContent = '✕';
@@ -689,8 +702,10 @@
             }
         }
 
-        activeTest.reviewItems.push({ qNum: activeTest.currentIndex + 1, question: q, selectedIndex: selIdx, isCorrect });
-        recordTaskQuestionAttempt(activeTest.source, activeTest.setNumber, q, isCorrect);
+        if (!revActive) {
+            activeTest.reviewItems.push({ qNum: activeTest.currentIndex + 1, question: q, selectedIndex: selIdx, isCorrect });
+            recordTaskQuestionAttempt(activeTest.source, activeTest.setNumber, q, isCorrect);
+        }
         showExplanation(q);
         document.getElementById('btnTestNext').disabled = false;
     }
@@ -803,7 +818,27 @@
     };
 
     window.handleNextQuestion = function () {
-        if (activeTest.currentIndex + 1 < activeTest.questions.length) {
+        if (activeTest.revenge && activeTest.revenge.active) {
+            activeTest.revenge.active = null;
+            if (activeTest.currentIndex + 1 < activeTest.questions.length) {
+                displayQuestion(activeTest.currentIndex + 1);
+            } else {
+                const nextDue = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeTest.revenge, true) : null;
+                if (nextDue) {
+                    displayQuestion(activeTest.currentIndex);
+                } else {
+                    showResults();
+                }
+            }
+            return;
+        }
+        const isLast = activeTest.currentIndex + 1 >= activeTest.questions.length;
+        const due = window.QuizeeRevenge ? window.QuizeeRevenge.popDue(activeTest.revenge, isLast) : null;
+        if (due) {
+            displayQuestion(activeTest.currentIndex);
+            return;
+        }
+        if (!isLast) {
             displayQuestion(activeTest.currentIndex + 1);
         } else {
             showResults();

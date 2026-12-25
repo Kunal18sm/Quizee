@@ -449,6 +449,24 @@
     color: #ecfdf5;
 }
 
+.byjus-q-card.golden-revenge-card {
+    border: 1.5px solid rgba(251, 191, 36, 0.65) !important;
+    background: linear-gradient(145deg, rgba(251, 191, 36, 0.13), rgba(245, 158, 11, 0.04)) !important;
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.16);
+}
+.golden-revenge-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(217, 119, 6, 0.24));
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+}
+
 /* Empty State */
 .byjus-empty-state {
     grid-column: 1 / -1;
