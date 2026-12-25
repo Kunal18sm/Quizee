@@ -7,11 +7,11 @@
     'use strict';
 
     const STORAGE_ENABLED = 'quizee_voice_enabled';
-    const STORAGE_MODE = 'quizee_voice_lang_mode'; // 'auto' | 'hi' | 'both'
+    const STORAGE_MODE = 'quizee_voice_lang_mode'; // 'en' | 'hi' | 'both'
 
     const translateCache = new Map();
     let enabled = true;
-    let langMode = 'auto';
+    let langMode = 'en';
     let speakToken = 0;
     let lastQuestion = null;
 
@@ -19,7 +19,7 @@
         const saved = localStorage.getItem(STORAGE_ENABLED);
         if (saved === 'false') enabled = false;
         const savedMode = localStorage.getItem(STORAGE_MODE);
-        if (savedMode === 'auto' || savedMode === 'hi' || savedMode === 'both') {
+        if (savedMode === 'en' || savedMode === 'hi' || savedMode === 'both') {
             langMode = savedMode;
         }
     } catch (_) {}
@@ -178,19 +178,19 @@
             if (myToken !== speakToken || !enabled) return;
             await speakUtterance(hiQ, 'hi', myToken);
         } else if (langMode === 'both') {
-            await speakUtterance(cleanQ, isAlreadyHindi ? 'hi' : 'en', myToken);
+            let hiQ = explicitHindiText ? cleanTextForSpeech(explicitHindiText) : cleanQ;
+            if (!hasDevanagari(hiQ)) {
+                hiQ = await translateToHindi(cleanQ);
+            }
             if (myToken !== speakToken || !enabled) return;
-
+            await speakUtterance(hiQ, 'hi', myToken);
+            if (myToken !== speakToken || !enabled) return;
             if (!isAlreadyHindi) {
-                let hiQ = explicitHindiText ? cleanTextForSpeech(explicitHindiText) : await translateToHindi(cleanQ);
-                if (myToken !== speakToken || !enabled) return;
-                if (hiQ && hiQ !== cleanQ) {
-                    await speakUtterance(hiQ, 'hi', myToken);
-                }
+                await speakUtterance(cleanQ, 'en', myToken);
             }
         } else {
-            // 'auto' — speaks Hindi in hi-IN, English in en-IN
-            await speakUtterance(cleanQ, isAlreadyHindi ? 'hi' : 'en', myToken);
+            // 'en' — English voice only
+            await speakUtterance(cleanQ, 'en', myToken);
         }
     }
 
@@ -208,10 +208,10 @@
             btn.title = enabled ? 'Question Voice ON (Click to Mute)' : 'Question Voice OFF (Click to Enable)';
         });
 
-        const modeLabels = { auto: 'Auto', hi: 'HI', both: 'EN+HI' };
+        const modeLabels = { en: 'ENG', hi: 'HIN', both: 'HIN-ENG' };
         document.querySelectorAll('[data-quizee-voice-lang]').forEach(btn => {
-            btn.textContent = modeLabels[langMode] || 'Auto';
-            btn.title = `Voice Language: ${modeLabels[langMode]} (Click to switch Auto / HI / EN+HI)`;
+            btn.textContent = modeLabels[langMode] || 'ENG';
+            btn.title = `Voice Language: ${modeLabels[langMode] || 'ENG'} (Click to switch ENG / HIN / HIN-ENG)`;
             btn.style.display = enabled ? '' : 'none';
         });
     }
@@ -229,8 +229,9 @@
     }
 
     function cycleLangMode() {
-        const order = ['auto', 'hi', 'both'];
-        langMode = order[(order.indexOf(langMode) + 1) % order.length];
+        const order = ['en', 'hi', 'both'];
+        const nextIdx = (order.indexOf(langMode) + 1) % order.length;
+        langMode = order[nextIdx];
         try { localStorage.setItem(STORAGE_MODE, langMode); } catch (_) {}
         syncAllButtons();
         if (enabled && lastQuestion) {

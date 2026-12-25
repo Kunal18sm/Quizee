@@ -231,8 +231,8 @@
 
     <!-- Top-Right: Voice Toggle + Voice Lang + Day / Night Mode Toggle -->
     <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
-      <button id="btn-voice-lang" data-quizee-voice-lang data-voice-manual type="button" title="Voice Language (Auto / HI / EN+HI)" class="hud-surface h-9 sm:h-10 px-2.5 rounded-xl flex items-center justify-center text-[11px] sm:text-xs font-extrabold hover:scale-105 active:scale-95 transition">
-        Auto
+      <button id="btn-voice-lang" data-quizee-voice-lang data-voice-manual type="button" title="Voice Language (ENG / HIN / HIN-ENG)" class="hud-surface h-9 sm:h-10 px-2.5 rounded-xl flex items-center justify-center text-[11px] sm:text-xs font-extrabold hover:scale-105 active:scale-95 transition">
+        ENG
       </button>
       <button id="btn-voice-toggle" data-quizee-voice-toggle data-voice-manual type="button" title="Toggle Question Voice" aria-label="Toggle Question Voice" class="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-base sm:text-lg hover:scale-105 active:scale-95 transition">
         🔊
@@ -530,16 +530,6 @@
               this.tone(f * 0.5, 'triangle', 0.6, 0.18);
             }, i * 95);
           });
-          try {
-            if (window.speechSynthesis) {
-              window.speechSynthesis.cancel();
-              const utter = new SpeechSynthesisUtterance("Saat Crore! 7 Crore!");
-              utter.pitch = 0.62;
-              utter.rate = 0.88;
-              utter.volume = 1.0;
-              window.speechSynthesis.speak(utter);
-            }
-          } catch (_) {}
         }
         bumDiggyBeat() {
           this.stopLoops();
