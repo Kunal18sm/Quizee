@@ -334,11 +334,11 @@
                             </span>
                         </div>
                         <div class="set-card-actions">
-                            <button type="button" class="btn-set-game" data-action="subGame" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}" title="Play 3D Survival Arena (Line-wise)">🎮 Game</button>
                             ${subWrong > 0 ? `<button type="button" class="btn-set-wrong" data-action="subWrong" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Wrong (${subWrong})</button>` : ''}
                             ${subLeft > 0 && subDone > 0 ? `<button type="button" class="btn-set-50" data-action="subLeft" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Left (${subLeft})</button>` : ''}
                             ${subTotal > DRILL_SIZE ? `<button type="button" class="btn-set-50" data-action="subDrill30" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">${DRILL_SIZE} Qs Drill</button>` : ''}
                             <button type="button" class="btn-set-full" data-action="subFull" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}">Full (${subTotal})</button>
+                            <button type="button" class="btn-set-game" data-action="subGame" data-setnum="${s.setNumber}" data-subidx="${sub.subIndex}" title="Play 3D Survival Arena (Line-wise)" aria-label="Play 3D Game">🎮</button>
                         </div>
                     </div>
                 `;
@@ -377,9 +377,7 @@
                         <button type="button" class="btn-topic-drill" data-action="set30" data-setnum="${s.setNumber}">
                             ${DRILL_SIZE} Qs Drill
                         </button>
-                        <button type="button" class="btn-topic-game" data-action="setGame" data-setnum="${s.setNumber}" title="Play Subset 1 in 3D Survival Arena">
-                            🎮 Game
-                        </button>
+                        <button type="button" class="btn-topic-game" data-action="setGame" data-setnum="${s.setNumber}" title="Play Subset 1 in 3D Survival Arena" aria-label="Play 3D Game">🎮</button>
                         <button type="button" class="btn-see-book" data-action="seeBook" data-setnum="${s.setNumber}">
                             See in Book
                         </button>

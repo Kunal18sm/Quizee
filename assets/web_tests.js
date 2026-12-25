@@ -308,9 +308,6 @@
                             ${s.statusBadge ? `<span class="set-badge-done badge-${s.accuracy >= 80 ? 'mastered' : (s.accuracy >= 50 ? 'passed' : 'retry')}">${s.statusBadge}</span>` : ''}
                         </div>
                         <div class="set-card-actions">
-                            <button class="btn-set-game" data-action="setGame" data-setkey="${s.setKey}" title="Play 3D Survival Arena (Line-wise)">
-                                🎮 Game
-                            </button>
                             ${!isUnder50 ? `
                                 <button class="btn-set-50" data-action="set50" data-setkey="${s.setKey}">
                                     50 Qs Drill
@@ -319,6 +316,7 @@
                             <button class="btn-set-full" data-action="setFull" data-setkey="${s.setKey}">
                                 ${isUnder50 ? `Start (${s.totalQuestions})` : `Full (${s.totalQuestions})`}
                             </button>
+                            <button class="btn-set-game" data-action="setGame" data-setkey="${s.setKey}" title="Play 3D Survival Arena (Line-wise)" aria-label="Play 3D Game">🎮</button>
                         </div>
                     </div>
                 `;
@@ -350,9 +348,7 @@
                         <button class="btn-topic-drill" data-action="topicDrill" data-topicid="${t.topicId}">
                             50 Qs Drill
                         </button>
-                        <button class="btn-topic-game" data-action="topicGame" data-topicid="${t.topicId}" title="Play 3D Survival Arena (Line-wise)">
-                            🎮 Game
-                        </button>
+                        <button class="btn-topic-game" data-action="topicGame" data-topicid="${t.topicId}" title="Play 3D Survival Arena (Line-wise)" aria-label="Play 3D Game">🎮</button>
                     </div>
 
                     <div class="topic-sets-container" id="sets_box_${t.topicId}" style="display:${isExp ? 'flex' : 'none'};">

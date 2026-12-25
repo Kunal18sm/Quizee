@@ -325,9 +325,9 @@
                                     ${badgeHtml}
                                 </div>
                                 <div class="set-card-actions">
-                                    <button type="button" class="btn-set-game" data-action="setGame" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}" title="Play 3D Survival Arena (Line-wise)">🎮 Game</button>
                                     <button type="button" class="btn-set-50" data-action="setDrill" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}">${drillSize} Qs Drill</button>
                                     <button type="button" class="btn-set-full" data-action="setFull" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}">Full (${qLen})</button>
+                                    <button type="button" class="btn-set-game" data-action="setGame" data-taskid="${escapeHtml(task.id)}" data-setidx="${s.setIndex}" title="Play 3D Survival Arena (Line-wise)" aria-label="Play 3D Game">🎮</button>
                                 </div>
                             </div>
                         `;
@@ -353,9 +353,7 @@
                                 <button type="button" class="btn-topic-drill" data-action="topicDrill" data-taskid="${escapeHtml(task.id)}">
                                     ${drillSize} Qs Drill (${allQuestions.length})
                                 </button>
-                                <button type="button" class="btn-topic-game" data-action="topicGame" data-taskid="${escapeHtml(task.id)}" title="Play 3D Survival Arena (Line-wise)">
-                                    🎮 Game
-                                </button>
+                                <button type="button" class="btn-topic-game" data-action="topicGame" data-taskid="${escapeHtml(task.id)}" title="Play 3D Survival Arena (Line-wise)" aria-label="Play 3D Game">🎮</button>
                                 ${(item.source === 'fatman' || item.source === 'neetu') && item.bookPageStart ? `
                                 <button type="button" class="btn-see-book" data-action="seeBook" data-taskid="${escapeHtml(task.id)}">
                                     See in Book

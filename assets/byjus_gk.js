@@ -153,8 +153,8 @@
                         <span class="byjus-meta-item">${count} Qs</span>
                         <div class="byjus-card-actions">
                             <button class="byjus-table-preview-btn" onclick="window.viewTopicStudyTable('${topic.id}')" title="View study table">Table</button>
-                            <button class="byjus-btn-game" onclick="window.startByjusGame('${topic.id}')" title="Play 3D Survival Arena (Line-wise)">🎮 Game</button>
                             <button class="byjus-btn-play" onclick="window.startByjusQuiz('${topic.id}', 'all')">Start</button>
+                            <button class="byjus-btn-game" onclick="window.startByjusGame('${topic.id}')" title="Play 3D Survival Arena (Line-wise)" aria-label="Play 3D Game">🎮</button>
                         </div>
                     </div>
                 </div>

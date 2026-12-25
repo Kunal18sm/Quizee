@@ -559,17 +559,27 @@
 .topic-card-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     margin-top: 10px;
 }
 @media (max-width: 600px) {
     .topic-card-actions {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
     }
-    .topic-card-actions > button {
-        width: 100%;
+    .topic-card-actions .btn-toggle-sets,
+    .topic-card-actions .btn-topic-drill {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 0 8px;
+        font-size: 12.5px;
+        white-space: nowrap;
+    }
+    .topic-card-actions .btn-see-book {
+        flex: 1 1 100%;
         justify-content: center;
     }
 }
@@ -671,6 +681,9 @@
         flex: 1 1 auto;
         text-align: center;
         justify-content: center;
+    }
+    .web-set-card .set-card-actions > .btn-set-game {
+        flex: 0 0 34px;
     }
 }
 .web-set-card:hover {
@@ -779,15 +792,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     background: rgba(16, 185, 129, 0.12);
     border: 1px solid rgba(16, 185, 129, 0.28);
     color: #a7f3d0;
-    height: 36px;
-    padding: 0 12px;
     border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 16px;
+    line-height: 1;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     white-space: nowrap;
@@ -796,14 +810,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 30px;
+    padding: 0;
     background: rgba(16, 185, 129, 0.12);
     border: 1px solid rgba(16, 185, 129, 0.28);
     color: #a7f3d0;
-    padding: 6px 11px;
     border-radius: 7px;
-    font-size: 0.76rem;
-    font-weight: 600;
+    font-size: 14px;
+    line-height: 1;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     white-space: nowrap;
