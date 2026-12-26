@@ -1231,13 +1231,25 @@
         headGroup.add(eyeL, eyeR);
         root.add(headGroup);
 
-        const armGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.65, 8);
-        const armL = new THREE.Mesh(armGeo, skinMat);
-        armL.position.set(-0.42, 0.65 + torsoH * 0.72, 0);
-        armL.rotation.z = 0.3;
-        const armR = armL.clone();
-        armR.position.x = 0.42;
-        armR.rotation.z = -0.3;
+        const shoulderY = 0.65 + torsoH * 0.90;
+        const shoulderX = (isGirl || isOld || isGlamour) ? 0.27 : 0.37;
+        const armGeo = new THREE.CylinderGeometry(0.08, 0.068, 0.62, 10);
+        const shoulderGeo = new THREE.SphereGeometry(0.095, 10, 10);
+        function makeArm(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * shoulderX, shoulderY, 0);
+          const shoulderCap = new THREE.Mesh(shoulderGeo, clothMat);
+          shoulderCap.castShadow = true;
+          const limb = new THREE.Mesh(armGeo, skinMat);
+          limb.position.y = -0.31;
+          limb.castShadow = true;
+          pivot.add(shoulderCap, limb);
+          return pivot;
+        }
+        const armL = makeArm(-1);
+        const armR = makeArm(1);
+        armL.rotation.z = -0.18;
+        armR.rotation.z = 0.18;
         root.add(armL, armR);
 
         if (isGirl) root.scale.setScalar(0.84);
@@ -1273,8 +1285,8 @@
 
         headGroup.add(h1, h2, f1, f2);
 
-        armL.rotation.z = 2.45;
-        armR.rotation.z = -2.45;
+        armL.rotation.z = -2.45;
+        armR.rotation.z = 2.45;
         charGroup.scale.multiplyScalar(1.36);
       }
 
@@ -1292,10 +1304,8 @@
         headGroup.rotation.z = -sway * 0.28;
         headGroup.position.y = 0.68 + torsoH + 0.32 + bounce * 0.08;
 
-        armL.rotation.z = 2.35 + Math.sin(beat) * 0.45;
-        armR.rotation.z = -2.35 + Math.cos(beat) * 0.45;
-        armL.position.y = 0.65 + torsoH * 0.92 + Math.sin(beat) * 0.14;
-        armR.position.y = 0.65 + torsoH * 0.92 + Math.cos(beat) * 0.14;
+        armL.rotation.z = -2.35 + Math.sin(beat) * 0.45;
+        armR.rotation.z = 2.35 + Math.cos(beat) * 0.45;
 
         legL.position.y = 0.35 + Math.max(0, Math.sin(beat)) * 0.16;
         legR.position.y = 0.35 + Math.max(0, -Math.sin(beat)) * 0.16;
@@ -1636,8 +1646,8 @@
           const jumpPhase = Math.abs(Math.sin(t * 7.5));
           wd.runner.position.y = 0.35 + jumpPhase * 1.45;
           wd.runner.rotation.x = Math.sin(t * 7.5) * 0.45;
-          wd.runner.userData.armL.rotation.z = 2.6;
-          wd.runner.userData.armR.rotation.z = -2.6;
+          wd.runner.userData.armL.rotation.z = -2.6;
+          wd.runner.userData.armR.rotation.z = 2.6;
 
           wd.vipTrain.visible = true;
           wd.vipTrain.position.x = FIXED_X[state.selectedIdx];
@@ -2039,6 +2049,18 @@
         woman.position.set(0, 3.55, -0.5);
         worldGroup.add(woman);
 
+        const hero = createHumanCharacter('player', 0x4f46e5);
+        hero.position.set(-3.2, 0.05, 3.8);
+        hero.lookAt(0, 0.05, -0.5);
+        worldGroup.add(hero);
+
+        const pullRope = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 1, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 })
+        );
+        pullRope.visible = false;
+        worldGroup.add(pullRope);
+
         const letters = ['A', 'B', 'C', 'D'];
         const ropeColors = [0xfef08a, 0x38bdf8, 0xf472b6, 0xa3e635];
         const ropes = [];
@@ -2072,11 +2094,14 @@
         state.wd = {
           crocs,
           woman,
+          hero,
+          pullRope,
           ropes,
           signs,
           cutRopes: new Set(),
           falling: false,
           rescued: false,
+          rescueTime: 0,
         };
       }
 
@@ -2104,15 +2129,63 @@
           wd.woman.position.y = Math.max(0.25, wd.woman.position.y - 11 * dt);
           wd.woman.rotation.x = Math.min(0.6, wd.woman.rotation.x + 2 * dt);
         } else if (wd.rescued) {
-          wd.woman.position.y = Math.min(5.6, wd.woman.position.y + 3.2 * dt);
-          wd.woman.userData.armL.rotation.z = 2.5;
-          wd.woman.userData.armR.rotation.z = -2.5;
-          if (Math.random() < 0.35) {
-            emitParticles(wd.woman.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xfacc15, 2, 4, -6, 1.0);
+          wd.rescueTime += dt;
+          const pullDuration = 1.35;
+          if (wd.rescueTime < pullDuration) {
+            const p = wd.rescueTime / pullDuration;
+            const ease = p * p * (3 - 2 * p);
+            wd.hero.position.set(-3.2 + (-0.85 + 3.2) * ease, 0.05, 3.8 + (3.6 - 3.8) * ease);
+            wd.hero.lookAt(wd.woman.position.x, 0.05, wd.woman.position.z);
+            wd.hero.rotation.x = -0.18;
+            wd.hero.userData.armL.rotation.x = -1.25 + Math.sin(t * 16) * 0.45;
+            wd.hero.userData.armR.rotation.x = -1.25 - Math.sin(t * 16) * 0.45;
+
+            const wx = 0.85 * ease;
+            const wy = 3.55 + (0.05 - 3.55) * ease + Math.sin(p * Math.PI) * 1.15;
+            const wz = -0.5 + (3.6 + 0.5) * ease;
+            wd.woman.position.set(wx, wy, wz);
+            wd.woman.rotation.z = (1 - ease) * 0.12;
+            wd.woman.userData.armL.rotation.z = -1.8;
+            wd.woman.userData.armR.rotation.z = 1.8;
+
+            if (wd.ropes) wd.ropes.forEach((r) => { r.visible = false; });
+            if (wd.pullRope) {
+              const pA = wd.hero.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+              const pB = wd.woman.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+              const dist = Math.max(0.1, pA.distanceTo(pB));
+              wd.pullRope.visible = true;
+              wd.pullRope.scale.set(1, dist, 1);
+              wd.pullRope.position.copy(pA).add(pB).multiplyScalar(0.5);
+              wd.pullRope.quaternion.setFromUnitVectors(
+                new THREE.Vector3(0, 1, 0),
+                pB.clone().sub(pA).normalize()
+              );
+            }
+          } else {
+            if (wd.pullRope) wd.pullRope.visible = false;
+            wd.hero.rotation.x = 0;
+            wd.hero.userData.armL.rotation.x = 0;
+            wd.hero.userData.armR.rotation.x = 0;
+            wd.hero.position.x = -0.85;
+            wd.hero.position.z = 3.6;
+            wd.woman.position.x = 0.85;
+            wd.woman.position.z = 3.6;
+
+            animateBumDiggyDance(wd.hero, t, 0.05);
+            animateBumDiggyDance(wd.woman, t + 0.28, 0.05);
+
+            if (Math.random() < 0.4) {
+              emitParticles(
+                new THREE.Vector3((Math.random() - 0.5) * 3.2, 1.6 + Math.random() * 1.4, 3.6),
+                Math.random() < 0.5 ? 0xfacc15 : 0xf472b6,
+                2, 4.5, -5, 1.1
+              );
+            }
           }
         } else {
           wd.woman.position.y = 3.55 + Math.sin(t * 2.4) * 0.12;
           wd.woman.rotation.z = Math.sin(t * 1.8) * 0.05;
+          wd.hero.position.y = 0.05 + Math.sin(t * 2.2) * 0.03;
         }
 
         if (wd.signs) {
@@ -2444,8 +2517,8 @@
 
         if (wd.safeVictory) {
           wd.explorer.position.y = 0.25 + Math.abs(Math.sin(t * 9)) * 0.65;
-          wd.explorer.userData.armL.rotation.z = 2.5;
-          wd.explorer.userData.armR.rotation.z = -2.5;
+          wd.explorer.userData.armL.rotation.z = -2.5;
+          wd.explorer.userData.armR.rotation.z = 2.5;
         }
 
         wd.pavilions.forEach((p, idx) => {
@@ -2935,8 +3008,9 @@
             );
             if (remWrongs.length === 0) {
               wd.rescued = true;
+              wd.rescueTime = 0;
               emitParticles(wd.woman.position.clone(), 0xfacc15, 45, 11, -8, 1.3);
-              resolveOutcome(true, '🎉 MAHILA BACH GAYI! Saari galat rassiyan kat gayi!');
+              resolveOutcome(true, '🎉 MAHILA BACH GAYI! Hero ne rassi se kheench kar bachaya!');
             } else {
               const nextValid = [0, 1, 2, 3].find((i) => !state.eliminated.includes(i));
               if (typeof nextValid === 'number') selectOption(nextValid);
@@ -3018,9 +3092,10 @@
             triggerGameOverRestart();
           }, 1700);
         } else {
+          const nextDelay = (state.world === 'CROC' && isCorrect) ? 4600 : 3200;
           autoNextTimer = setTimeout(() => {
             advanceToNextArenaQuestion();
-          }, 3200);
+          }, nextDelay);
         }
       }
 
