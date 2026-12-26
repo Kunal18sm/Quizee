@@ -61,8 +61,43 @@
 
     body.theme-day #q-meta { color: #047857; }
     body.theme-night #q-meta { color: #34d399; }
-    body.theme-day #q-clue { color: #b45309; }
-    body.theme-night #q-clue { color: #fbbf24; }
+    .arena-clue-card {
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    body.theme-day .arena-clue-card {
+      background: rgba(254, 243, 199, 0.92);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      color: #92400e;
+    }
+    body.theme-night .arena-clue-card {
+      background: rgba(120, 53, 15, 0.55);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    .ll-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
 
     /* 4 Full Option Cards */
     .opt-card {
@@ -253,11 +288,11 @@
           <span id="q-meta" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider shrink-0">POLITY • 1 / 50</span>
           <span id="arena-set-title" class="hidden sm:inline text-[11px] font-bold opacity-65 truncate"></span>
         </div>
-        <span id="q-clue" class="hidden text-[11px] sm:text-xs font-bold truncate"></span>
       </div>
       <h1 id="q-text" class="text-xs sm:text-sm md:text-base font-bold leading-snug">
         Loading Question...
       </h1>
+      <div id="q-clue" class="arena-clue-card hidden"></div>
     </div>
 
     <!-- Top-Right: Voice Toggle + Voice Lang + Day / Night Mode Toggle -->
@@ -307,12 +342,12 @@
   <!-- Bottom HUD: KBC Lifelines (KBC Mode Only) + 4 Full Option Cards + Primary Action Button -->
   <footer class="fixed bottom-0 left-0 right-0 z-20 px-2.5 pb-2 sm:px-4 sm:pb-3 pointer-events-none flex flex-col gap-1.5">
 
-    <!-- KBC Lifelines Bar (Only visible in KBC Ka Crorepati mode) -->
+    <!-- Global Lifelines Bar -->
     <div id="kbc-lifelines-bar" class="hidden pointer-events-auto flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
-      <button id="ll-5050" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">⚡ 50:50</button>
-      <button id="ll-angel" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">👼 Angel</button>
-      <button id="ll-clue" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">📜 Clue</button>
-      <button id="ll-shield" type="button" class="hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">🛡️ 2x Try</button>
+      <button id="ll-5050" type="button" class="relative hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">⚡ 50:50</button>
+      <button id="ll-angel" type="button" class="relative hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">👼 Angel</button>
+      <button id="ll-clue" type="button" class="relative hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">📜 Clue</button>
+      <button id="ll-shield" type="button" class="relative hud-surface px-3 py-1 rounded-xl text-xs font-extrabold hover:scale-105 active:scale-95 transition">🛡️ 2x Try</button>
     </div>
 
     <!-- Main Bottom Row: 4 Full Option Cards (A, B, C, D) + Action Button -->
@@ -670,7 +705,7 @@
         maxLives: 7,
         correctCount: 0,
         correctStreak: 0,
-        lifelinesUsed: { 'll-5050': false, 'll-angel': false, 'll-clue': false, 'll-shield': false },
+        lifelineCounts: { 'll-5050': 1, 'll-angel': 1, 'll-clue': 1, 'll-shield': 1 },
         world: 'TRACKS',
         lastWorld: '',
         phase: 'PLAYING',
@@ -1356,7 +1391,7 @@
         state.qIndex = 0;
         state.correctCount = 0;
         state.correctStreak = 0;
-        state.lifelinesUsed = { 'll-5050': false, 'll-angel': false, 'll-clue': false, 'll-shield': false };
+        state.lifelineCounts = { 'll-5050': 1, 'll-angel': 1, 'll-clue': 1, 'll-shield': 1 };
         syncLifelinesUI();
         state.missedBank = [];
         state.revenge = window.QuizeeRevenge ? window.QuizeeRevenge.createState() : null;
@@ -1464,9 +1499,21 @@
         ['ll-5050', 'll-angel', 'll-clue', 'll-shield'].forEach(id => {
           const btn = document.getElementById(id);
           if (!btn) return;
-          const isUsed = !!state.lifelinesUsed[id];
-          btn.disabled = isUsed;
-          btn.classList.toggle('opacity-30', isUsed);
+          const count = state.lifelineCounts[id] || 0;
+          btn.disabled = count <= 0;
+          btn.classList.toggle('opacity-30', count <= 0);
+          let badge = btn.querySelector('.ll-badge');
+          if (count > 1) {
+            if (!badge) {
+              badge = document.createElement('span');
+              badge.className = 'll-badge';
+              btn.appendChild(badge);
+            }
+            badge.textContent = String(count);
+            badge.style.display = 'flex';
+          } else if (badge) {
+            badge.style.display = 'none';
+          }
         });
       }
 
@@ -3037,6 +3084,7 @@
           return;
         }
         state.phase = 'DONE';
+        if (elQClue) elQClue.classList.add('hidden');
 
         elOptCards.forEach((card, idx) => {
           if (idx === mcq.ans) card.classList.add('correct');
@@ -3052,14 +3100,12 @@
           sfx.victory();
           let streakBonusMsg = '';
           if (state.correctStreak > 0 && state.correctStreak % 10 === 0) {
-            const usedIds = ['ll-5050', 'll-angel', 'll-clue', 'll-shield'].filter((id) => state.lifelinesUsed[id]);
-            if (usedIds.length > 0) {
-              const picked = usedIds[Math.floor(Math.random() * usedIds.length)];
-              state.lifelinesUsed[picked] = false;
-              syncLifelinesUI();
-              const names = { 'll-5050': '⚡ 50:50', 'll-angel': '👼 Angel', 'll-clue': '📜 Clue', 'll-shield': '🛡️ 2x Try' };
-              streakBonusMsg = ` 🎁 10-Streak Bonus: ${names[picked]} Unlocked!`;
-            }
+            const allIds = ['ll-5050', 'll-angel', 'll-clue', 'll-shield'];
+            const picked = allIds[Math.floor(Math.random() * allIds.length)];
+            state.lifelineCounts[picked] = (state.lifelineCounts[picked] || 0) + 1;
+            syncLifelinesUI();
+            const names = { 'll-5050': '⚡ 50:50', 'll-angel': '👼 Angel', 'll-clue': '📜 Clue', 'll-shield': '🛡️ 2x Try' };
+            streakBonusMsg = ` 🎁 10-Streak Bonus: +1 ${names[picked]} (Total: ${state.lifelineCounts[picked]})!`;
           }
           showToast(
             revActive ? '✨' : '🏆',
@@ -3152,10 +3198,10 @@
         }
       });
 
-      // Global Lifelines (1 use per session; +1 random lifeline every 10 consecutive correct answers)
+      // Global Lifelines (1 charge each at start; +1 random lifeline every 10 consecutive correct answers)
       document.getElementById('ll-5050').addEventListener('click', function () {
-        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-5050']) return;
-        state.lifelinesUsed['ll-5050'] = true;
+        if (state.phase !== 'PLAYING' || (state.lifelineCounts['ll-5050'] || 0) <= 0) return;
+        state.lifelineCounts['ll-5050']--;
         syncLifelinesUI();
         sfx.cannon();
         const mcq = getMCQ();
@@ -3176,8 +3222,8 @@
       });
 
       document.getElementById('ll-angel').addEventListener('click', function () {
-        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-angel']) return;
-        state.lifelinesUsed['ll-angel'] = true;
+        if (state.phase !== 'PLAYING' || (state.lifelineCounts['ll-angel'] || 0) <= 0) return;
+        state.lifelineCounts['ll-angel']--;
         syncLifelinesUI();
         sfx.angelHarp();
         const mcq = getMCQ();
@@ -3199,19 +3245,19 @@
       });
 
       document.getElementById('ll-clue').addEventListener('click', function () {
-        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-clue']) return;
-        state.lifelinesUsed['ll-clue'] = true;
+        if (state.phase !== 'PLAYING' || (state.lifelineCounts['ll-clue'] || 0) <= 0) return;
+        state.lifelineCounts['ll-clue']--;
         syncLifelinesUI();
         sfx.angelHarp();
         const mcq = getMCQ();
-        elQClue.textContent = `Clue: ${mcq.clue || 'Dhyan se options compare karein!'}`;
+        elQClue.textContent = `📜 Clue: ${mcq.clue || 'Dhyan se options compare karein!'}`;
         elQClue.classList.remove('hidden');
-        showToast('📜', 'CLUE MIL GAYA!', mcq.clue || 'Question card par hint dekhein!', 2000);
+        showToast('📜', 'CLUE MIL GAYA!', mcq.clue || 'Question card par clue dekhein!', 2000);
       });
 
       document.getElementById('ll-shield').addEventListener('click', function () {
-        if (state.phase !== 'PLAYING' || state.lifelinesUsed['ll-shield']) return;
-        state.lifelinesUsed['ll-shield'] = true;
+        if (state.phase !== 'PLAYING' || (state.lifelineCounts['ll-shield'] || 0) <= 0) return;
+        state.lifelineCounts['ll-shield']--;
         syncLifelinesUI();
         state.doubleDip = true;
         sfx.angelHarp();
